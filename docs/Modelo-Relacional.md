@@ -54,6 +54,8 @@ IDs UUID são criados pela aplicação. Não há exclusão de contas, categorias
 
 Ordenar chamados por `created_at DESC, id DESC`. Categoria, prioridade e estado começam como filtros combináveis. Pesquisa contém texto literal no título, sem distinção de caixa, com escape para caracteres especiais de LIKE e consulta parametrizada. O MVP usa dados de demonstração pequenos e não pressupõe eficiência para volumes grandes. Avaliar `EXPLAIN (ANALYZE, BUFFERS)` com massa fictícia antes de acrescentar índice por categoria ou texto. Paginação por offset pode deslocar resultados quando novos registros chegam. Cursor fica para uma melhoria baseada em necessidade.
 
+Na E4, a listagem reaproveita os índices da V2. O PostgreSQL pode escolher estratégias diferentes para a fila isolada e para a regra completa do técnico com OR. A busca `ILIKE '%termo%'` pode exigir leitura mais ampla para calcular a contagem. Os planos observados e a massa descartável estão em [Consultas da E4](Consultas-E4.md).
+
 ## Migrations e consistência
 
 1. `V1__identity_and_categories.sql` cria contas, categorias e constraints e insere as três categorias iniciais com IDs estáveis. Elas ficam disponíveis ao concluir E1, sem criar contas de demonstração.

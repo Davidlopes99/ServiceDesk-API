@@ -90,10 +90,13 @@ O cadastro via API sempre cria `REQUESTER`.
 | Método e caminho | Disponibilidade |
 | --- | --- |
 | GET `/api/v1/categories` | Consulta autenticada pelos três papéis, ordenada pelo slug. |
+| GET `/api/v1/tickets` | Lista paginada no escopo da sessão. Aceita `q`, `status`, `priority` e `categoryId` combináveis com `page` e `size`. |
 | GET `/api/v1/tickets/{ticketId}` | Detalhe autenticado com escopo de visibilidade por solicitante, técnico ou administrador. |
 | POST `/api/v1/tickets` | Solicitante autenticado com CSRF válido. Cria um chamado `OPEN` sem responsável e retorna 201 com `Location` após confirmar o evento `CREATED`. |
 
 A [migration V2](src/main/resources/db/migration/V2__tickets_and_history.sql) cria `tickets` e `ticket_events`, com as restrições e os índices do [modelo relacional](docs/Modelo-Relacional.md). As categorias continuam vindo da V1. Os [testes unitários](src/test/java/br/com/davidlopes/servicedesk/ticket/TicketOpeningTest.java) cobrem as invariantes de criação. Os [testes de abertura](src/test/java/br/com/davidlopes/servicedesk/TicketOpeningIT.java) conferem a gravação das duas linhas no PostgreSQL e forçam uma falha de evento para verificar o rollback. O [roteiro da E3](docs/Guia-de-Aprendizagem.md#participação-prática-e3) explica a regra e reproduz o fluxo com PowerShell.
+
+Para demonstrar a listagem com quatro sessões independentes e dados fictícios, use o [roteiro PowerShell da E4](docs/Guia-de-Aprendizagem.md#roteiro-powershell-da-e4). Consulte o [contrato da listagem](docs/Contrato-API.md#listagem-de-chamados-e4) e a [evidência de SQL e planos](docs/Consultas-E4.md).
 
 ## Entenda a inicialização
 

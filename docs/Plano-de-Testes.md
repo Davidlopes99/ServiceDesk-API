@@ -25,6 +25,19 @@
 | T12 | HTTP + integração | Comentário e encerramento disputam a mesma versão em `RESOLVED`. Se o encerramento confirma primeiro, comentário e evento não persistem. Se o comentário confirma primeiro, o comando concorrente de fechamento conflita e o encerramento pode ser tentado com estado atualizado. |
 | T13 | HTTP | OpenAPI local descreve cookie, CSRF, erros e paginação. Perfil público mantém Swagger e endpoints detalhados do Actuator indisponíveis. |
 
+## Regressão e validação da E4
+
+`mvnw.cmd -B clean verify` passou no Windows com Java 21 e PostgreSQL 17.12 nativo. Foram 4 testes unitários e 40 de integração, sem falhas ou ignorados. Os 36 anteriores foram executados sem alteração.
+
+| Testes novos | Evidência |
+| --- | --- |
+| `TicketListQueryTest` (2) | Escape literal de `!`, `%` e `_`. Limite de offset com entrada comparável e com inteiros extremos. |
+| `TicketListIT` (6) | Sessões e escopos equivalentes ao detalhe, 401, totais por papel, busca parcial e acentuada, caracteres escapados, filtros combinados, validação 400, empate de timestamp, paginação e projeção sem campos privados. As fixtures incluem chamados atribuídos, resolvidos e encerrados. |
+
+Para emitir o SQL capturado, acrescente `'-Dservicedesk.e4.printSql=true'` ao comando de verificação com PostgreSQL de teste já configurado. [Resultados SQL e JAR](Consultas-E4.md)
+
+`docker compose config -q` passou com a configuração existente. `docker compose ps` encontrou o pipe do daemon indisponível no Windows. Execução de Compose e Testcontainers continuam pendentes.
+
 ## Reproduzir concorrência sem depender do relógio
 
 1. Criar e confirmar fixtures antes de iniciar a corrida. O método de teste não usa transação externa englobando a execução. Configurar pelo menos duas conexões disponíveis no pool.

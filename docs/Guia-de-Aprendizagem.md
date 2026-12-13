@@ -140,3 +140,19 @@ SELECT ticket_id, actor_id, kind, to_status, created_at
 FROM ticket_events WHERE ticket_id = :'ticket_id' ORDER BY id;
 '@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$ticketId" --file=-
 ```
+
+## Participação prática E4
+
+Siga `TicketController.list` até `TicketService.list`. O principal vem da sessão. Em `TicketAccessPolicy.visibleTo`, compare o predicado de igualdade do solicitante com o OR do técnico. Em `TicketFilters`, observe como critérios opcionais se juntam ao escopo com AND. Confira no [SQL observado](Consultas-E4.md#sql-capturado) onde esses predicados aparecem no SELECT e no COUNT. A projeção seleciona nove colunas. As consultas em lote acrescentam só os resumos do DTO. No PostgreSQL, os índices podem fornecer a ordenação ou reduzir a quantidade de linhas examinadas, dependendo do recorte.
+
+**Exercício para David.** Em uma branch local, acrescente a `TicketListIT` um caso em que um técnico filtra por `CLOSED` e por um título compartilhado com um chamado encerrado de outro técnico. Insira ambos pela fixture existente. Verifique que o item do outro técnico fica de fora e que a contagem é 1. Repita a consulta como administrador e espere 2. Antes de rodar, explique onde o OR da visibilidade precisa ficar em relação aos dois filtros. Execute o caso em um PostgreSQL descartável com o roteiro nativo do README.
+
+### Roteiro PowerShell da E4
+
+Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [provisione um técnico e um administrador fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto:
+
+```powershell
+.\docs\scripts\demo-e4.ps1 -Origin http://127.0.0.1:8080 -ShowSample
+```
+
+Informe os e-mails fictícios e as senhas nos prompts, que ocultam a entrada das senhas. O roteiro cadastra dois solicitantes fictícios, abre quatro chamados e compara pesquisa, prioridade, paginação e escopo nas quatro sessões. `-ShowSample` imprime uma página fictícia retornada pela API em tempo real. As fixtures permanecem no banco descartável. A suíte de integração também coloca chamados atribuídos, resolvidos e encerrados diretamente na base para verificar os estados que ainda carecem de endpoints de escrita.

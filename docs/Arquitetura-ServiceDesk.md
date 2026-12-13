@@ -55,6 +55,12 @@ O cadastro normaliza o e-mail e faz um `INSERT ... ON CONFLICT ON CONSTRAINT use
 
 **Escolha proposta:** `@Version` em `Ticket`. Atribuição e transição atualizam a própria linha. Comentários obtêm `OPTIMISTIC_FORCE_INCREMENT` para participar do controle de versão do chamado. Os filhos e o evento vivem na mesma transação. Uma falha otimista pode aparecer no flush ou no commit. O tratamento deve ficar fora da transação que falhou e cobrir os dois momentos. Usar o isolamento padrão `READ COMMITTED`. A resposta só é produzida após concluir a transação. O cliente que recebe 409 pode recarregar e consultar o estado visível. Não há reenvio automático de mutação. O teste de corrida e o teste de comentário versus encerramento são condições de aceitação antes de fixar essa decisão. [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [PostgreSQL e isolamento](https://www.postgresql.org/docs/17/transaction-iso.html)
 
+## Listagem de chamados
+
+O Spring Security resolve o principal da sessão antes da chamada ao controller. O controller valida os parâmetros tipados e entrega o principal e os filtros ao serviço. O serviço compõe `TicketAccessPolicy.visibleTo(account)`, também usado pelo detalhe, com a `Specification` de filtros. As duas condições chegam ao PostgreSQL na consulta da página e na contagem, quando necessária.
+
+O repositório projeta as colunas do item e delega ordenação e paginação ao banco. O serviço busca categorias e contas em lote por IDs distintos e monta o DTO dentro de uma transação de leitura `REPEATABLE_READ`. As consultas da mesma resposta compartilham um snapshot. Raiz, contagem e resumos permanecem consistentes entre si mesmo com gravações concorrentes. Entre requisições, a paginação por offset reflete o estado daquele momento. [Consultas e decisão técnica](Consultas-E4.md) · [Spring Data JPA Specifications](https://docs.spring.io/spring-data/jpa/reference/jpa/specifications.html)
+
 ## Stack e versões propostas
 
 | Componente | Decisão |

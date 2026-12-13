@@ -8,7 +8,7 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
-Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. A E4 disponibiliza a listagem paginada no mesmo escopo. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
 
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
@@ -59,6 +59,23 @@ Com cookie da sessão anônima, token CSRF no cabeçalho e JSON com `displayName
 - `page` começa em 0. `size` padrão 20 e máximo 50. Fixar offset máximo de 10.000 para limitar consultas. `q` usa de 2 a 100 caracteres quando fornecido. Filtros combinam com AND. Páginas fora dos resultados devolvem 200 com lista vazia. Categoria ausente no filtro devolve lista vazia. Categoria ausente na criação devolve 404.
 - O admin recebe 400 se omitir `assigneeId` ou escolher conta existente que não é técnica. ID de conta ausente retorna 404 genérico. Técnico que informa um responsável no corpo recebe 400. Atribuir um chamado visível cujo estado mudou, repetir uma transição ou comentar em chamado encerrado retorna 409, desde que a ação esteja autorizada.
 - Detalhe de chamado expõe `id,title,description,priority,status,category,requester,assignee,createdAt,updatedAt`. Lista omite descrição e retorna `{items,page,size,totalItems,totalPages}`. `requester`, `assignee` e `actor` são resumos com `id` e `displayName`, sem e-mail ou credenciais. Eventos incluem `kind`, data, ator e campos pertinentes. Comentário expõe `id,author,body,createdAt`. O texto deve ser interpretado como texto simples por futuros clientes.
+
+### Listagem de chamados E4
+
+`GET /api/v1/tickets` usa exclusivamente a identidade da sessão. O solicitante vê seus chamados. O técnico vê a fila `OPEN` sem responsável e os chamados atribuídos a ele em qualquer estado. O administrador vê todos. A regra também vale para o detalhe. Sem sessão, a resposta é 401.
+
+| Parâmetro | Regra |
+| --- | --- |
+| `page` | Inteiro a partir de 0. Padrão 0. |
+| `size` | Inteiro de 1 a 50. Padrão 20. O produto `page × size` pode chegar a 10.000. |
+| `q` | 2 a 100 caracteres quando enviado. Busca literal por trecho do título, indiferente a maiúsculas e minúsculas e sensível a acentos. `%`, `_` e `!` são literais. |
+| `status` | `OPEN`, `IN_PROGRESS`, `RESOLVED` ou `CLOSED`. |
+| `priority` | `LOW`, `MEDIUM` ou `HIGH`. |
+| `categoryId` | UUID da categoria. Um UUID válido sem categoria correspondente resulta em lista vazia. |
+
+Os filtros se combinam com AND. Entradas inválidas retornam 400 com Problem Details e erros de campo. O banco ordena por `createdAt DESC, id DESC` e calcula `totalItems` e `totalPages` dentro do recorte autorizado. Uma página sem itens responde 200 com os totais do recorte. O desempate é estável em um conjunto estático. Alterações entre requisições podem deslocar registros entre páginas por causa do offset.
+
+Cada item contém `id`, `title`, `priority`, `status`, `category` (`id`, `slug`, `name`), `requester` (`id`, `displayName`), `assignee` (mesmo resumo ou `null`), `createdAt` e `updatedAt`. Veja a [resposta observada no JAR](Consultas-E4.md#demonstração-no-jar).
 
 ### Consultas observadas na E3
 
