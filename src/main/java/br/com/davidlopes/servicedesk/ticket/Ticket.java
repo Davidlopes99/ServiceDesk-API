@@ -56,8 +56,21 @@ class Ticket {
 
     static Ticket open(UUID requesterId, UUID categoryId, String title, String description,
             TicketPriority priority, Instant now) {
-        // Exercise reserved for David. TicketOpeningTest describes the expected behavior.
-        throw new UnsupportedOperationException("A regra de abertura está reservada para o exercício da E3.");
+        if (requesterId == null || categoryId == null || priority == null || now == null) {
+            throw new IllegalArgumentException("Solicitante, categoria, prioridade e instante de abertura são obrigatórios.");
+        }
+
+        Ticket ticket = new Ticket();
+        ticket.id = UUID.randomUUID();
+        ticket.requesterId = requesterId;
+        ticket.categoryId = categoryId;
+        ticket.title = title;
+        ticket.description = description;
+        ticket.priority = priority;
+        ticket.status = TicketStatus.OPEN;
+        ticket.createdAt = now;
+        ticket.updatedAt = now;
+        return ticket;
     }
 
     UUID id() { return id; }
