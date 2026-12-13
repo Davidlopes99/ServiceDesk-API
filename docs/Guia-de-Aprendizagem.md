@@ -78,17 +78,17 @@ Resultado esperado: 201, 204, 204 e 401. Repita o logout usando o token anônimo
 
 ## Participação prática E3
 
-Edite somente o corpo de [`Ticket.open()`](../src/main/java/br/com/davidlopes/servicedesk/ticket/Ticket.java). Ele recebe o UUID do solicitante autenticado, o UUID de uma categoria já consultada pelo serviço, texto validado, prioridade e o instante do servidor. A entidade deve produzir um chamado com ID próprio, em `OPEN`, sem responsável e com ambas as datas iguais ao instante recebido. Os identificadores e a prioridade são obrigatórios. Rejeite referência ou prioridade nula com `IllegalArgumentException`. A existência da categoria é verificada no serviço e garantida pela FK. A versão inicial é administrada pelo Hibernate. Mantenha a assinatura, o encapsulamento e os testes.
+Leia o corpo de [`Ticket.open()`](../src/main/java/br/com/davidlopes/servicedesk/ticket/Ticket.java) e localize as invariantes. A fábrica recebe o UUID do solicitante autenticado, o UUID de uma categoria já consultada pelo serviço, texto validado, prioridade e o instante do servidor. Rejeita identificadores, prioridade ou instante nulos com `IllegalArgumentException`. Gera um UUID, fixa `OPEN`, mantém o responsável nulo e usa o mesmo instante nas duas datas. O construtor protegido sem argumentos permite que o JPA reconstrua objetos existentes. Hibernate administra a versão inicial. A existência da categoria é verificada no serviço e garantida pela FK.
 
 ```powershell
 .\mvnw.cmd -B '-Dtest=TicketOpeningTest' test
 ```
 
-Os dois testes unitários começam vermelhos enquanto houver o marcador. Após implementar, execute a suíte completa com o banco descartável descrito no [README](../README.md). Os testes de integração esperam `201`, `Location`, evento `CREATED` confirmado e rollback do chamado se o PostgreSQL rejeitar o evento. O teste de rollback observa o INSERT do evento no banco e consulta novamente em outra transação para comprovar que as duas gravações foram revertidas.
+O primeiro teste unitário confere ID, dados recebidos, estado, ausência de responsável e igualdade das datas. O segundo confere a rejeição de solicitante, categoria ou prioridade ausentes. Execute a suíte completa com o banco descartável descrito no [README](../README.md). Os testes de integração verificam `201`, `Location`, evento `CREATED` confirmado e rollback do chamado se o PostgreSQL rejeitar o evento. O teste de rollback observa o INSERT do evento no banco e consulta novamente em outra transação para comprovar que as duas gravações foram revertidas.
 
 O controller valida o DTO e obtém o principal a partir da sessão. O serviço aplica a política de abertura, consulta a categoria e chama `Ticket.open()`. O repository escreve o chamado e depois o evento na mesma transação PostgreSQL. O controller envia 201 depois que a transação termina. Na leitura individual, a política combina o ID solicitado com o escopo do usuário na própria consulta JPA. A resposta contém projeções de conta com dois campos, ID e nome. [Spring Data JPA Specifications](https://docs.spring.io/spring-data/jpa/reference/jpa/specifications.html) · [Rollback no Spring](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html)
 
-### Roteiro PowerShell após implementar a regra
+### Roteiro PowerShell para reproduzir a abertura
 
 Encerre qualquer instância antiga, inicie o JAR atual com o perfil `local` e use um banco de desenvolvimento isolado. O trecho cria dois solicitantes fictícios, guarda os cookies em memória e exibe apenas IDs do exercício, categorias e códigos HTTP.
 
@@ -117,10 +117,12 @@ $body = @{
     priority = 'HIGH'
     categoryId = ($categories | Where-Object slug -eq 'acesso').id
 } | ConvertTo-Json
-$opened = Invoke-WebRequest "$api/tickets" -Method Post -WebSession $owner -Headers @{ ($csrf.headerName) = $csrf.token } `
-    -ContentType 'application/json' -Body $body
-if ($opened.StatusCode -ne 201) { throw 'A abertura deveria retornar HTTP 201.' }
-$ticketId = ($opened.Content | ConvertFrom-Json).id
+$opened = Invoke-RestMethod "$api/tickets" -Method Post -WebSession $owner -Headers @{ ($csrf.headerName) = $csrf.token } `
+    -ContentType 'application/json' -Body $body -StatusCodeVariable openedStatus -ResponseHeadersVariable openedHeaders
+$ticketId = $opened.id
+if ($openedStatus -ne 201 -or $openedHeaders.Location[0] -ne "/api/v1/tickets/$ticketId") {
+    throw 'Esperados HTTP 201 e Location do chamado criado.'
+}
 $ticket = Invoke-RestMethod "$api/tickets/$ticketId" -WebSession $owner -StatusCodeVariable ownStatus
 $other = New-SolicitanteE3
 $denied = Invoke-RestMethod "$api/tickets/$ticketId" -WebSession $other -SkipHttpErrorCheck -StatusCodeVariable otherStatus

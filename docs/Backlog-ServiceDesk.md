@@ -8,6 +8,8 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 
 **13/12/2026 · E3 em andamento.** V2, categorias, detalhe, política de acesso e validações anteriores à criação verificados no PostgreSQL 17.12. As 32 verificações independentes passaram. `Ticket.open()` está reservado para David. A conclusão depende da implementação dele e de validar 201, evento `CREATED` e rollback ponta a ponta. E4 segue no backlog. [Exercício](Guia-de-Aprendizagem.md#participação-prática-e3)
 
+**13/12/2026 · E3 concluída.** `Ticket.open()` validado com 2 testes unitários e 34 testes de integração da regressão E1–E3. O JAR confirmou 201, `Location`, `CREATED`, 200 para o titular e 404 para outro solicitante. O rollback foi confirmado com falha real na gravação do evento. Docker e Testcontainers continuam pendentes. E4 permanece no backlog. [Resultados](Diario-de-Desenvolvimento.md)
+
 | ID | Classe | Entrega | Arquivos centrais | Aceite |
 | --- | --- | --- | --- | --- |
 | E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |

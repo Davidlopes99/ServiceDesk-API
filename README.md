@@ -1,6 +1,6 @@
 # ServiceDesk API
 
-Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. As etapas E1 e E2 cobrem infraestrutura, saúde, cadastro, sessão HTTP e papéis. A E3 acrescenta categorias e leitura individual de chamados. A regra de abertura está reservada para a implementação de David. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
+Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. Inclui infraestrutura, cadastro, autenticação por sessão, categorias, abertura e leitura individual de chamados. A abertura registra um evento `CREATED` na mesma transação. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
 
 ## Rodar com Docker Compose
 
@@ -91,9 +91,9 @@ O cadastro via API sempre cria `REQUESTER`.
 | --- | --- |
 | GET `/api/v1/categories` | Consulta autenticada pelos três papéis, ordenada pelo slug. |
 | GET `/api/v1/tickets/{ticketId}` | Detalhe autenticado com escopo de visibilidade por solicitante, técnico ou administrador. |
-| POST `/api/v1/tickets` | Contrato, validação e transação preparados. A abertura bem-sucedida aguarda o exercício em `Ticket.open()`. |
+| POST `/api/v1/tickets` | Solicitante autenticado com CSRF válido. Cria um chamado `OPEN` sem responsável e retorna 201 com `Location` após confirmar o evento `CREATED`. |
 
-A [migration V2](src/main/resources/db/migration/V2__tickets_and_history.sql) cria `tickets` e `ticket_events`, com as restrições e os índices do [modelo relacional](docs/Modelo-Relacional.md). As categorias continuam vindo da V1. Os [testes do exercício](src/test/java/br/com/davidlopes/servicedesk/ticket/TicketOpeningTest.java) ficam vermelhos enquanto o método reservado estiver pendente. O [roteiro da E3](docs/Guia-de-Aprendizagem.md#participação-prática-e3) mostra como implementar, testar e percorrer o fluxo com PowerShell.
+A [migration V2](src/main/resources/db/migration/V2__tickets_and_history.sql) cria `tickets` e `ticket_events`, com as restrições e os índices do [modelo relacional](docs/Modelo-Relacional.md). As categorias continuam vindo da V1. Os [testes unitários](src/test/java/br/com/davidlopes/servicedesk/ticket/TicketOpeningTest.java) cobrem as invariantes de criação. Os [testes de abertura](src/test/java/br/com/davidlopes/servicedesk/TicketOpeningIT.java) conferem a gravação das duas linhas no PostgreSQL e forçam uma falha de evento para verificar o rollback. O [roteiro da E3](docs/Guia-de-Aprendizagem.md#participação-prática-e3) explica a regra e reproduz o fluxo com PowerShell.
 
 ## Entenda a inicialização
 

@@ -8,7 +8,7 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
-Os cinco endpoints de `/auth` e o health estão implementados. Na E3, as consultas de categorias e de detalhe do chamado estão implementadas. A abertura por POST está preparada, com a regra de domínio reservada em `Ticket.open()`. O exemplo 201 de chamado abaixo continua sendo o contrato esperado até o exercício ser concluído. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
 
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
@@ -99,31 +99,33 @@ Outro solicitante recebeu 404 para o mesmo ID.
 }
 ```
 
-### Exemplos esperados da abertura
+### Abertura verificada no JAR
 
 ```http
 POST /api/v1/tickets
 Content-Type: application/json
 
-{"title":"Acesso ao ambiente de teste","description":"A conta fictícia perdeu acesso após a mudança de equipe.","priority":"HIGH","categoryId":"3f5a152d-60e1-4fb1-8ef9-3f206ab1082b"}
+{"title":"Acesso ao ambiente","description":"Uma conta de teste perdeu acesso.","priority":"HIGH","categoryId":"3f5a152d-60e1-4fb1-8ef9-3f206ab1082b"}
 ```
 
-A requisição acima usa cookie de sessão e cabeçalho CSRF fornecidos na sessão local de demonstração. Resposta 201 com `Location: /api/v1/tickets/cd20cc11-9a54-4674-ae3c-b7d3e1116005`.
+A requisição foi executada com uma conta fictícia autenticada e token CSRF. O JAR respondeu 201 com `Location: /api/v1/tickets/b3d9dd1e-2f44-42d9-a715-3f8d8379697f`.
 
 ```json
 {
-  "id": "cd20cc11-9a54-4674-ae3c-b7d3e1116005",
-  "title": "Acesso ao ambiente de teste",
-  "description": "A conta fictícia perdeu acesso após a mudança de equipe.",
+  "id": "b3d9dd1e-2f44-42d9-a715-3f8d8379697f",
+  "title": "Acesso ao ambiente",
+  "description": "Uma conta de teste perdeu acesso.",
   "priority": "HIGH",
   "status": "OPEN",
   "category": {"id": "3f5a152d-60e1-4fb1-8ef9-3f206ab1082b", "slug": "acesso", "name": "Acesso"},
-  "requester": {"id": "e5c01a1a-16c3-4da2-bb44-20a4d6484441", "displayName": "Solicitante Demo"},
+  "requester": {"id": "27015443-2e04-4fe6-8a5d-096b8c133819", "displayName": "Solicitante fictício"},
   "assignee": null,
-  "createdAt": "2026-12-13T14:00:00Z",
-  "updatedAt": "2026-12-13T14:00:00Z"
+  "createdAt": "2026-12-13T17:39:44.743814400Z",
+  "updatedAt": "2026-12-13T17:39:44.743814400Z"
 }
 ```
+
+O solicitante consultou o chamado criado com HTTP 200. Outro solicitante recebeu 404 com `NOT_FOUND`. A consulta SQL encontrou um único evento `CREATED`, com o mesmo solicitante como ator e a mesma data de criação persistida.
 
 Resposta 400 para título vazio com `Content-Type: application/problem+json`.
 
