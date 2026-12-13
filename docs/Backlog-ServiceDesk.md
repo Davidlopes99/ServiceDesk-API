@@ -6,6 +6,8 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 
 **13/12/2026 · E2 implementada e verificada em PostgreSQL nativo.** Cadastro, papéis, sessão e CSRF validados. Os nove testes da E1 e os 14 da E2 passaram. Compose mantém a pendência de execução por falta de daemon. A E3, de categorias e abertura de chamados, segue aguardando início. [Diário](Diario-de-Desenvolvimento.md)
 
+**13/12/2026 · E3 em andamento.** V2, categorias, detalhe, política de acesso e validações anteriores à criação verificados no PostgreSQL 17.12. As 32 verificações independentes passaram. `Ticket.open()` está reservado para David. A conclusão depende da implementação dele e de validar 201, evento `CREATED` e rollback ponta a ponta. E4 segue no backlog. [Exercício](Guia-de-Aprendizagem.md#participação-prática-e3)
+
 | ID | Classe | Entrega | Arquivos centrais | Aceite |
 | --- | --- | --- | --- | --- |
 | E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |

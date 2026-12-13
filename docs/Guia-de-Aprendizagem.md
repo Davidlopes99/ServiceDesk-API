@@ -75,3 +75,66 @@ try {
 Resultado esperado: 201, 204, 204 e 401. Repita o logout usando o token anônimo obtido antes do login para observar o 403 enquanto a sessão autenticada ainda estiver válida. Depois refaça com o token atual. Não imprima o cookie ou o token.
 
 **Sua alteração prática proposta.** Em uma branch local, acrescente ao teste de registro um caso para nome de exibição com um caractere de controle no meio. Confirme o 400 e a ausência da conta no PostgreSQL. Se quiser praticar a camada de erros, refine apenas a mensagem para essa restrição e descreva a mudança no commit. A participação fica registrada quando você executar o exercício.
+
+## Participação prática E3
+
+Edite somente o corpo de [`Ticket.open()`](../src/main/java/br/com/davidlopes/servicedesk/ticket/Ticket.java). Ele recebe o UUID do solicitante autenticado, o UUID de uma categoria já consultada pelo serviço, texto validado, prioridade e o instante do servidor. A entidade deve produzir um chamado com ID próprio, em `OPEN`, sem responsável e com ambas as datas iguais ao instante recebido. Os identificadores e a prioridade são obrigatórios. Rejeite referência ou prioridade nula com `IllegalArgumentException`. A existência da categoria é verificada no serviço e garantida pela FK. A versão inicial é administrada pelo Hibernate. Mantenha a assinatura, o encapsulamento e os testes.
+
+```powershell
+.\mvnw.cmd -B '-Dtest=TicketOpeningTest' test
+```
+
+Os dois testes unitários começam vermelhos enquanto houver o marcador. Após implementar, execute a suíte completa com o banco descartável descrito no [README](../README.md). Os testes de integração esperam `201`, `Location`, evento `CREATED` confirmado e rollback do chamado se o PostgreSQL rejeitar o evento. O teste de rollback observa o INSERT do evento no banco e consulta novamente em outra transação para comprovar que as duas gravações foram revertidas.
+
+O controller valida o DTO e obtém o principal a partir da sessão. O serviço aplica a política de abertura, consulta a categoria e chama `Ticket.open()`. O repository escreve o chamado e depois o evento na mesma transação PostgreSQL. O controller envia 201 depois que a transação termina. Na leitura individual, a política combina o ID solicitado com o escopo do usuário na própria consulta JPA. A resposta contém projeções de conta com dois campos, ID e nome. [Spring Data JPA Specifications](https://docs.spring.io/spring-data/jpa/reference/jpa/specifications.html) · [Rollback no Spring](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html)
+
+### Roteiro PowerShell após implementar a regra
+
+Encerre qualquer instância antiga, inicie o JAR atual com o perfil `local` e use um banco de desenvolvimento isolado. O trecho cria dois solicitantes fictícios, guarda os cookies em memória e exibe apenas IDs do exercício, categorias e códigos HTTP.
+
+```powershell
+$api = 'http://127.0.0.1:8080/api/v1'
+function New-SolicitanteE3 {
+    $email = [Guid]::NewGuid().ToString('N') + '@example.invalid'
+    $password = [Guid]::NewGuid().ToString('N')
+    $csrf = Invoke-RestMethod "$api/auth/csrf" -SessionVariable session
+    $headers = @{ ($csrf.headerName) = $csrf.token }
+    $body = @{ displayName = 'Solicitante fictício'; email = $email; password = $password } | ConvertTo-Json
+    Invoke-RestMethod "$api/auth/register" -Method Post -WebSession $session -Headers $headers `
+        -ContentType 'application/json' -Body $body | Out-Null
+    Invoke-RestMethod "$api/auth/login" -Method Post -WebSession $session -Headers $headers `
+        -ContentType 'application/x-www-form-urlencoded' -Body @{ email = $email; password = $password } | Out-Null
+    return $session
+}
+
+$owner = New-SolicitanteE3
+$csrf = Invoke-RestMethod "$api/auth/csrf" -WebSession $owner
+$categories = Invoke-RestMethod "$api/categories" -WebSession $owner
+$categories | Select-Object id, slug, name
+$body = @{
+    title = 'Acesso ao ambiente'
+    description = 'A conta fictícia ficou sem acesso.'
+    priority = 'HIGH'
+    categoryId = ($categories | Where-Object slug -eq 'acesso').id
+} | ConvertTo-Json
+$opened = Invoke-WebRequest "$api/tickets" -Method Post -WebSession $owner -Headers @{ ($csrf.headerName) = $csrf.token } `
+    -ContentType 'application/json' -Body $body
+if ($opened.StatusCode -ne 201) { throw 'A abertura deveria retornar HTTP 201.' }
+$ticketId = ($opened.Content | ConvertFrom-Json).id
+$ticket = Invoke-RestMethod "$api/tickets/$ticketId" -WebSession $owner -StatusCodeVariable ownStatus
+$other = New-SolicitanteE3
+$denied = Invoke-RestMethod "$api/tickets/$ticketId" -WebSession $other -SkipHttpErrorCheck -StatusCodeVariable otherStatus
+if ($ownStatus -ne 200 -or $otherStatus -ne 404 -or $denied.code -ne 'NOT_FOUND') { throw 'Escopo inesperado.' }
+"POST 201 | dono $ownStatus | outro solicitante $otherStatus | $($ticket.status) | $ticketId"
+```
+
+No mesmo PowerShell, configure `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` para o PostgreSQL de desenvolvimento. Use o cliente `psql` com prompt de senha. A consulta deve encontrar o chamado em `OPEN` sem responsável e uma linha de histórico `CREATED`.
+
+```powershell
+@'
+SELECT id, requester_id, assignee_id, status, version
+FROM tickets WHERE id = :'ticket_id';
+SELECT ticket_id, actor_id, kind, to_status, created_at
+FROM ticket_events WHERE ticket_id = :'ticket_id' ORDER BY id;
+'@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$ticketId" --file=-
+```

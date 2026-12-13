@@ -13,7 +13,21 @@ erDiagram
     COMMENTS |o--o| TICKET_EVENTS : "referencia"
 ```
 
-## Tabelas e restrições
+## Esquema aplicado até a V2
+
+```mermaid
+erDiagram
+    USERS ||--o{ TICKETS : "solicita"
+    USERS |o--o{ TICKETS : "é responsável"
+    CATEGORIES ||--o{ TICKETS : "classifica"
+    TICKETS ||--o{ TICKET_EVENTS : "registra"
+    USERS ||--o{ TICKET_EVENTS : "executa"
+    USERS |o--o{ TICKET_EVENTS : "é designado"
+```
+
+V2 implementa as FKs com `RESTRICT`, a compatibilidade entre responsabilidade e estado, os domínios de status e prioridade, limites mínimos de texto, ordem temporal e versão não negativa. O check de evento exige os campos próprios de cada formato. `to_status` pode ser nulo na coluna, mas o check da V2 exige valor para os três tipos atualmente aceitos. A V3 acrescentará a referência de comentário e ampliará esse check. A V2 não reinsere categorias.
+
+## Tabelas e restrições do MVP
 
 | Tabela | Campos e chaves | Restrições |
 | --- | --- | --- |

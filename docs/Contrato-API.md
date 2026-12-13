@@ -8,7 +8,7 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
-Na E2, os cinco endpoints de `/auth` e o health da E1 estão implementados. A API de categorias e de chamados continua prevista. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+Os cinco endpoints de `/auth` e o health estão implementados. Na E3, as consultas de categorias e de detalhe do chamado estão implementadas. A abertura por POST está preparada, com a regra de domínio reservada em `Ticket.open()`. O exemplo 201 de chamado abaixo continua sendo o contrato esperado até o exercício ser concluído. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
 
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
@@ -60,7 +60,46 @@ Com cookie da sessão anônima, token CSRF no cabeçalho e JSON com `displayName
 - O admin recebe 400 se omitir `assigneeId` ou escolher conta existente que não é técnica. ID de conta ausente retorna 404 genérico. Técnico que informa um responsável no corpo recebe 400. Atribuir um chamado visível cujo estado mudou, repetir uma transição ou comentar em chamado encerrado retorna 409, desde que a ação esteja autorizada.
 - Detalhe de chamado expõe `id,title,description,priority,status,category,requester,assignee,createdAt,updatedAt`. Lista omite descrição e retorna `{items,page,size,totalItems,totalPages}`. `requester`, `assignee` e `actor` são resumos com `id` e `displayName`, sem e-mail ou credenciais. Eventos incluem `kind`, data, ator e campos pertinentes. Comentário expõe `id,author,body,createdAt`. O texto deve ser interpretado como texto simples por futuros clientes.
 
-### Exemplos com dados fictícios
+### Consultas observadas na E3
+
+Com uma sessão autenticada, `GET /api/v1/categories` retornou 200 com Acesso, Equipamento e Software nessa ordem. O primeiro objeto foi:
+
+```json
+{"id":"3f5a152d-60e1-4fb1-8ef9-3f206ab1082b","slug":"acesso","name":"Acesso"}
+```
+
+`GET /api/v1/tickets/42214f14-51e1-4b5c-a7f3-aa3f925ed379` retornou 200 para o dono, usando um registro fictício inserido via SQL para testar a leitura. O detalhe abaixo é a resposta observada.
+
+```json
+{
+  "id": "42214f14-51e1-4b5c-a7f3-aa3f925ed379",
+  "title": "Chamado de teste",
+  "description": "Uma conta de teste perdeu acesso.",
+  "priority": "HIGH",
+  "status": "OPEN",
+  "category": {"id": "3f5a152d-60e1-4fb1-8ef9-3f206ab1082b", "slug": "acesso", "name": "Acesso"},
+  "requester": {"id": "7c40ee81-eaae-4d44-b8e2-e16c149ba4a4", "displayName": "Solicitante fictício"},
+  "assignee": null,
+  "createdAt": "2026-12-13T17:34:05.341296Z",
+  "updatedAt": "2026-12-13T17:34:05.341296Z"
+}
+```
+
+Outro solicitante recebeu 404 para o mesmo ID.
+
+```json
+{
+  "detail": "O recurso solicitado está indisponível.",
+  "instance": "/api/v1/tickets/42214f14-51e1-4b5c-a7f3-aa3f925ed379",
+  "status": 404,
+  "title": "Recurso inexistente",
+  "type": "urn:servicedesk:problem:not-found",
+  "code": "NOT_FOUND",
+  "requestId": "45d7a032-9244-4885-a68d-00d43a87e8db"
+}
+```
+
+### Exemplos esperados da abertura
 
 ```http
 POST /api/v1/tickets

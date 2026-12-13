@@ -1,6 +1,6 @@
 # ServiceDesk API
 
-Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. As etapas E1 e E2 cobrem infraestrutura, saúde, cadastro, sessão HTTP e papéis. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
+Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. As etapas E1 e E2 cobrem infraestrutura, saúde, cadastro, sessão HTTP e papéis. A E3 acrescenta categorias e leitura individual de chamados. A regra de abertura está reservada para a implementação de David. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
 
 ## Rodar com Docker Compose
 
@@ -83,7 +83,17 @@ Para o banco do Compose, com o banco saudável, substitua o comando Java por:
 docker compose run --rm -e SERVICEDESK_PROVISION_ROLE -e SERVICEDESK_PROVISION_NAME -e SERVICEDESK_PROVISION_EMAIL -e SERVICEDESK_PROVISION_PASSWORD api --spring.profiles.active=provision-user
 ```
 
-O cadastro via API sempre cria `REQUESTER`. A autorização específica de chamados entrará em etapa posterior.
+O cadastro via API sempre cria `REQUESTER`.
+
+## Categorias e chamados
+
+| Método e caminho | Disponibilidade |
+| --- | --- |
+| GET `/api/v1/categories` | Consulta autenticada pelos três papéis, ordenada pelo slug. |
+| GET `/api/v1/tickets/{ticketId}` | Detalhe autenticado com escopo de visibilidade por solicitante, técnico ou administrador. |
+| POST `/api/v1/tickets` | Contrato, validação e transação preparados. A abertura bem-sucedida aguarda o exercício em `Ticket.open()`. |
+
+A [migration V2](src/main/resources/db/migration/V2__tickets_and_history.sql) cria `tickets` e `ticket_events`, com as restrições e os índices do [modelo relacional](docs/Modelo-Relacional.md). As categorias continuam vindo da V1. Os [testes do exercício](src/test/java/br/com/davidlopes/servicedesk/ticket/TicketOpeningTest.java) ficam vermelhos enquanto o método reservado estiver pendente. O [roteiro da E3](docs/Guia-de-Aprendizagem.md#participação-prática-e3) mostra como implementar, testar e percorrer o fluxo com PowerShell.
 
 ## Entenda a inicialização
 

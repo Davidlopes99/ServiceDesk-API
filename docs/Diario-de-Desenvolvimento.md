@@ -46,3 +46,14 @@ O Maven resolveu Spring Security 7.2.0, Jakarta Validation 3.1.1, Hibernate Vali
 - O Compose portátil voltou a aprovar `config -q`, mas não encontrou daemon Docker. Runtime em container, utilitário do healthcheck na imagem, Testcontainers e persistência do volume Docker continuam sem execução. A configuração do cookie Secure foi testada localmente, sem homologação de HTTPS em hospedagem.
 
 O Git permanece local e sem remoto. A E3 segue no backlog.
+
+## 13/12/2026 · Etapa 4D, E3 em andamento
+
+David aprovou a E3 e reservou para si o corpo de `Ticket.open()`. Codex preparou e verificou o trabalho independente. A implementação autoral da regra ainda não ocorreu.
+
+- `d514945` acrescentou V2, o módulo `category`, a entidade de chamado versionada, as entidades e repositórios de histórico, os DTOs e a política de leitura. A transação de abertura foi preparada. O método reservado permanece como marcador e nenhuma criação válida foi apresentada como implementada.
+- `91ff99b` acrescentou testes de SQL, categorias, visibilidade e entradas recusadas, além dos testes da abertura. As duas asserções da E1 sobre o esquema final passaram a exigir as tabelas adicionadas e V1 e V2 no histórico. A V1 ficou idêntica ao commit `a104b92`.
+- O build passou e 32 verificações de integração independentes passaram no PostgreSQL 17.12 nativo. Incluem as 23 de E1/E2 e nove novas para ordenação, papéis, isolamento, entradas recusadas, constraints e upgrade de uma base de teste com apenas V1. A atualização para V2 conservou a conta e as categorias daquela base.
+- Uma execução do JAR com dados fictícios confirmou categorias 200, detalhe 200 para o dono e 404 para outro solicitante. O chamado de leitura foi inserido por fixture SQL. [Exemplos reais](Contrato-API.md#consultas-observadas-na-e3)
+- A primeira rodada detectou uma chave de configuração de enums sob a seção errada do Jackson 3. A correção em `spring.jackson.datatype.enum` foi verificada pela rejeição de prioridades numéricas. O Compose passou em `config -q` e o daemon Docker continuou ausente.
+- Os quatro testes do exercício foram executados e estão vermelhos de propósito enquanto `Ticket.open()` for o marcador. Os dois unitários chegam à exceção do método reservado. No integrado, a abertura devolve 500 em vez de 201 e o gatilho de falha nunca recebe o INSERT do evento. Portanto, o 201, a persistência de `CREATED` e o rollback do fluxo HTTP só serão verificados depois da implementação. [Guia e roteiro PowerShell](Guia-de-Aprendizagem.md#participação-prática-e3)
