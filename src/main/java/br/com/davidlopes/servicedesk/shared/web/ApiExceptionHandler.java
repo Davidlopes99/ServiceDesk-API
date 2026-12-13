@@ -1,0 +1,77 @@
+package br.com.davidlopes.servicedesk.shared.web;
+
+import java.util.Comparator;
+import java.util.List;
+
+import jakarta.servlet.http.HttpServletRequest;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+@RestControllerAdvice
+class ApiExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+    private final ApiProblems problems;
+
+    ApiExceptionHandler(ApiProblems problems) {
+        this.problems = problems;
+    }
+
+    @ExceptionHandler(ApiProblems.Failure.class)
+    ResponseEntity<Object> expected(ApiProblems.Failure error, HttpServletRequest request) {
+        return response(problems.body(request, error.kind(), List.of()), new HttpHeaders());
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Object> unexpected(Exception error, HttpServletRequest request) {
+        LOG.error("Request {} failed ({})", request.getAttribute(RequestIdFilter.ATTRIBUTE),
+                error.getClass().getSimpleName());
+        return response(problems.body(request, ApiProblems.Kind.INTERNAL_ERROR, List.of()), new HttpHeaders());
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException error,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        List<ApiProblems.FieldIssue> issues = error.getBindingResult().getFieldErrors().stream()
+                .map(field -> new ApiProblems.FieldIssue(field.getField(), field.getCode(),
+                        switch (field.getField()) {
+                            case "displayName" -> "Informe um nome de 2 a 80 caracteres.";
+                            case "email" -> "Informe um e-mail válido de até 254 caracteres.";
+                            case "password" -> "Informe pelo menos 12 caracteres e no máximo 72 bytes UTF-8.";
+                            default -> "Revise este campo.";
+                        }))
+                .distinct()
+                .sorted(Comparator.comparing(ApiProblems.FieldIssue::field).thenComparing(ApiProblems.FieldIssue::code))
+                .toList();
+        ProblemDetail problem = problems.body(((ServletWebRequest) request).getRequest(),
+                ApiProblems.Kind.VALIDATION_ERROR, issues);
+        return response(problem, headers);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(Exception error, Object body,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return response(problems.body(((ServletWebRequest) request).getRequest(), status), headers);
+    }
+
+    private ResponseEntity<Object> response(ProblemDetail body, HttpHeaders source) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.putAll(source);
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        headers.setCacheControl("no-store");
+        return new ResponseEntity<>(body, headers, HttpStatusCode.valueOf(body.getStatus()));
+    }
+}

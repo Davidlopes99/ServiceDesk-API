@@ -1,0 +1,14 @@
+spring:
+  config:
+    activate:
+      on-profile: "local & !public-demo"
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+servicedesk:
+  registration:
+    enabled: true

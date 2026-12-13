@@ -20,6 +20,7 @@ services:
   api:
     build: .
     environment:
+      SPRING_PROFILES_ACTIVE: local
       SERVER_ADDRESS: 0.0.0.0
       SERVICEDESK_DB_URL: jdbc:postgresql://db:5432/servicedesk
       SERVICEDESK_DB_USER: servicedesk

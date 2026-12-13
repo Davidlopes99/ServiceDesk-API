@@ -1,6 +1,9 @@
 spring:
   application:
     name: servicedesk-api
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   datasource:
     url: ${SERVICEDESK_DB_URL}
     username: ${SERVICEDESK_DB_USER}
@@ -15,6 +18,18 @@ spring:
 server:
   address: 127.0.0.1
   port: ${SERVICEDESK_PORT:8080}
+  servlet:
+    session:
+      timeout: 30m
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: true
+
+servicedesk:
+  registration:
+    enabled: false
 
 management:
   endpoints:
