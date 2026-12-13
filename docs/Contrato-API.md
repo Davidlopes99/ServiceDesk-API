@@ -1,0 +1,131 @@
+# Contrato REST do ServiceDesk API
+
+## Convenções
+
+Prefixo `/api/v1`. JSON UTF-8, com exceção do formulário de login e das respostas sem corpo. Identificadores de recurso são UUID. Datas usam ISO 8601 em UTC. JSON malformado, UUID inválido, parâmetros desconhecidos no esquema de escrita e validação de entrada devolvem 400. Mídia de requisição incompatível devolve 415. Usar DTOs com campos permitidos e recusar campos extras em mutações. Dinâmica de sessão e CSRF seguem a [arquitetura](Arquitetura-ServiceDesk.md).
+
+Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamado ausente ou fora do escopo retorna 404 com mensagem igual. Sessão ausente ou login incorreto retorna 401. Em endpoints autenticados sem sessão, a autenticação tem precedência no contrato. Em login ou cadastro, CSRF incorreto retorna 403 mesmo sem sessão autenticada. Regras de negócio incompatíveis com a situação atual retornam 409. Em escritas autenticadas, usar token CSRF válido antes de testar autorização por recurso.
+
+## Endpoints previstos
+
+| Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
+| --- | --- | --- | --- | --- |
+| GET `/auth/csrf` | Público | — | 200, `{headerName,token}`, sem cache | 500 |
+| POST `/auth/register` | Público, quando cadastro estiver habilitado | `{displayName,email,password}` | 201, `{id,displayName,role}`, sem login automático | 400, 403, 409 e-mail já cadastrado, 415 |
+| POST `/auth/login` | Público com CSRF | Form URL-encoded `email` e `password` | 204, cookie de sessão | 400 campos ausentes/inválidos, 401 credenciais inválidas, 403 CSRF, 415 |
+| POST `/auth/logout` | Autenticado com CSRF | — | 204, sessão invalidada | 401, 403 |
+| GET `/auth/me` | Autenticado | — | 200, `{id,displayName,role}` | 401 |
+| GET `/categories` | Autenticado | — | 200, lista `[{id,slug,name}]` | 401 |
+| POST `/tickets` | Solicitante | `{title,description,priority,categoryId}` | 201, `Location` e detalhe | 400, 401, 403, 404 categoria inexistente, 415 |
+| GET `/tickets` | Autenticado | `page`, `size`, `q`, `status`, `priority`, `categoryId` opcionais | 200, lista paginada dentro do escopo | 400, 401 |
+| GET `/tickets/{ticketId}` | Autenticado com visibilidade | — | 200, detalhe | 400, 401, 404 |
+| POST `/tickets/{ticketId}/assignments` | Técnico para si ou admin indicando técnico | `{}` para técnico ou `{assigneeId}` para admin | 200, detalhe atualizado | 400, 401, 403, 404, 409, 415 |
+| POST `/tickets/{ticketId}/transitions` | Responsável ou admin para resolver. Solicitante titular ou admin para encerrar. | `{targetStatus}` | 200, detalhe atualizado | 400, 401, 403, 404, 409, 415 |
+| GET `/tickets/{ticketId}/comments` | Autenticado com visibilidade | `page`, `size` | 200, lista paginada | 400, 401, 404 |
+| POST `/tickets/{ticketId}/comments` | Solicitante titular, responsável ou admin | `{body}` | 201, comentário criado | 400, 401, 403, 404, 409, 415 |
+| GET `/tickets/{ticketId}/history` | Autenticado com visibilidade | `page`, `size` | 200, eventos paginados | 400, 401, 404 |
+| GET `/actuator/health` | Público, fora do prefixo | — | 200, `{"status":"UP"}` | 503 indisponível, com estado resumido |
+
+CSRF 403, mídia 415 e 500 genérico são transversais onde aplicáveis. O Spring Security exige handlers dedicados para uniformizar 401 e 403. Para o login, um filtro simples de validação do formulário antes da autenticação traduz campos ausentes ou mídia incompatível para 400/415. Senhas erradas e contas desconhecidas recebem a mesma resposta 401.
+
+### Campos, autorização e paginação
+
+- `displayName` contém 2–80 caracteres, e-mail válido de até 254 caracteres, normalizado com trim e minúsculas independentes de locale. Senha de pelo menos 12 caracteres e no máximo 72 bytes UTF-8 no BCrypt. Nome, título, descrição e comentário são normalizados nas bordas. Senha é usada como enviada.
+- Título de 5–120 caracteres, descrição de 10–4.000 e comentário de 1–2.000. Campos de prioridade e estado usam os enums da [especificação](Especificacao-ServiceDesk.md).
+- `page` começa em 0. `size` padrão 20 e máximo 50. Fixar offset máximo de 10.000 para limitar consultas. `q` usa de 2 a 100 caracteres quando fornecido. Filtros combinam com AND. Páginas fora dos resultados devolvem 200 com lista vazia. Categoria ausente no filtro devolve lista vazia. Categoria ausente na criação devolve 404.
+- O admin recebe 400 se omitir `assigneeId` ou escolher conta existente que não é técnica. ID de conta ausente retorna 404 genérico. Técnico que informa um responsável no corpo recebe 400. Atribuir um chamado visível cujo estado mudou, repetir uma transição ou comentar em chamado encerrado retorna 409, desde que a ação esteja autorizada.
+- Detalhe de chamado expõe `id,title,description,priority,status,category,requester,assignee,createdAt,updatedAt`. Lista omite descrição e retorna `{items,page,size,totalItems,totalPages}`. `requester`, `assignee` e `actor` são resumos com `id` e `displayName`, sem e-mail ou credenciais. Eventos incluem `kind`, data, ator e campos pertinentes. Comentário expõe `id,author,body,createdAt`. O texto deve ser interpretado como texto simples por futuros clientes.
+
+### Exemplos com dados fictícios
+
+```http
+POST /api/v1/tickets
+Content-Type: application/json
+
+{"title":"Acesso ao ambiente de teste","description":"A conta fictícia perdeu acesso após a mudança de equipe.","priority":"HIGH","categoryId":"3f5a152d-60e1-4fb1-8ef9-3f206ab1082b"}
+```
+
+A requisição acima usa cookie de sessão e cabeçalho CSRF fornecidos na sessão local de demonstração. Resposta 201 com `Location: /api/v1/tickets/cd20cc11-9a54-4674-ae3c-b7d3e1116005`.
+
+```json
+{
+  "id": "cd20cc11-9a54-4674-ae3c-b7d3e1116005",
+  "title": "Acesso ao ambiente de teste",
+  "description": "A conta fictícia perdeu acesso após a mudança de equipe.",
+  "priority": "HIGH",
+  "status": "OPEN",
+  "category": {"id": "3f5a152d-60e1-4fb1-8ef9-3f206ab1082b", "slug": "acesso", "name": "Acesso"},
+  "requester": {"id": "e5c01a1a-16c3-4da2-bb44-20a4d6484441", "displayName": "Solicitante Demo"},
+  "assignee": null,
+  "createdAt": "2026-12-13T14:00:00Z",
+  "updatedAt": "2026-12-13T14:00:00Z"
+}
+```
+
+Resposta 400 para título vazio com `Content-Type: application/problem+json`.
+
+```json
+{
+  "type": "urn:servicedesk:problem:validation",
+  "title": "Entrada inválida",
+  "status": 400,
+  "detail": "Revise os campos indicados.",
+  "instance": "/api/v1/tickets",
+  "code": "VALIDATION_ERROR",
+  "requestId": "8f737794-277c-4516-8f34-b75fca96e035",
+  "errors": [{"field": "title", "code": "SIZE", "message": "Informe de 5 a 120 caracteres."}]
+}
+```
+
+Resposta 409 para as duas atribuições válidas que começaram com a mesma versão. Este é o corpo da requisição perdedora.
+
+```json
+{
+  "type": "urn:servicedesk:problem:ticket-conflict",
+  "title": "Conflito no chamado",
+  "status": 409,
+  "detail": "O chamado mudou durante a operação. Atualize a consulta e tente novamente se a ação ainda estiver disponível.",
+  "instance": "/api/v1/tickets/cd20cc11-9a54-4674-ae3c-b7d3e1116005/assignments",
+  "code": "TICKET_VERSION_CONFLICT",
+  "requestId": "5d2fefdd-94b8-4040-af21-20c4794042da"
+}
+```
+
+`TICKET_STATE_CONFLICT` diferencia conflito de regra no estado já conhecido. `EMAIL_UNAVAILABLE` identifica a colisão de cadastro, com mensagem curta. Essa resposta informa indisponibilidade do e-mail e deve ser reavaliada antes de habilitar cadastro público. Erros omitem SQL, stack traces, campos rejeitados com valores sensíveis e identidade do outro técnico. [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
+
+## Fluxo de atendimento
+
+```mermaid
+flowchart TD
+    A["Solicitante busca token CSRF e cadastra conta"] --> B["Login cria sessão autenticada"]
+    B --> C["Obtém novo token CSRF"]
+    C --> D["Abre chamado"]
+    D --> E["Transação grava chamado OPEN e evento CREATED"]
+    E --> F["Técnico vê na fila e assume"]
+    F --> G["Chamado em atendimento · responsáveis autorizados interagem"]
+    G --> H["Técnico responsável resolve"]
+    H --> I["Solicitante titular confirma o encerramento"]
+    I --> J["Chamado encerrado · consulta e histórico disponíveis"]
+```
+
+### Atribuição concorrente
+
+```mermaid
+sequenceDiagram
+    participant C as Técnico
+    participant A as API
+    participant S as Serviço de chamados
+    participant D as PostgreSQL
+    C->>A: POST /tickets/{id}/assignments com sessão e CSRF
+    A->>S: Identidade autenticada e identificador do chamado
+    S->>D: Lê chamado visível no início da transação
+    S->>S: Valida perfil, destino e estado OPEN
+    S->>D: Atualiza com a versão lida e grava evento
+    alt Commit bem-sucedido
+        S-->>A: Detalhe confirmado
+        A-->>C: 200
+    else Conflito otimista
+        D-->>S: Transação revertida
+        A-->>C: 409 com Problem Details
+    end
+```

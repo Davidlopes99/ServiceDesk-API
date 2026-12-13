@@ -1,0 +1,28 @@
+# Backlog do ServiceDesk API
+
+Executar as etapas após aprovação. Cada linha deve terminar em teste reproduzível, explicação curta e commit revisável. Os arquivos são caminhos previstos.
+
+| ID | Classe | Entrega | Arquivos centrais | Aceite |
+| --- | --- | --- | --- | --- |
+| E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |
+| E2 | Essencial | Identidade, papéis, cadastro, login, logout e CSRF | `identity/`, `config/SecurityConfig.java`, `shared/web/`, `AuthIT.java` | T03 passa com cookies, token atualizado e rejeição de elevação de papel. |
+| E3 | Essencial | Categorias, criação e detalhe de chamado | `category/`, `ticket/Ticket.java`, `TicketService.java`, `TicketController.java`, `V2__tickets_and_history.sql` | T01 e T02 passam. Evento de criação e chamado são confirmados juntos. |
+| E4 | Essencial | Política de acesso, fila, busca e paginação | `ticket/TicketAccessPolicy.java`, `TicketRepository.java`, DTOs | T04 e T10 passam nas consultas implementadas. A leitura de dados usa o filtro da conta antes da contagem. |
+| E5 | Essencial | Atribuição com controle de versão | `ticket/Ticket.java`, `TicketService.java`, `shared/web/`, `TicketAssignmentIT.java` | T06 e T07 passam. David implementa a transição de atribuição e explica como o teste determina o vencedor. |
+| E6 | Essencial | Resolução e fechamento, histórico paginado e rollback | Serviço de transição, repositório e controller de histórico, `TicketTransitionIT.java` | T05 na parte de transições e T08 passam. David implementa a regra de fechamento e verifica o evento e a reversão. |
+| E7 | Essencial | Comentários e integridade do agregado | `ticket/Comment.java`, `V3__comments.sql`, controllers e repositórios, `TicketCommentIT.java` | T04, T05, T09 e T12 passam incluindo concorrência com fechamento. |
+| E8 | Essencial | OpenAPI, dados fictícios, logs, CI e documentação de execução | `config/OpenApiConfig.java`, `demo/`, `README.md`, `.github/workflows/ci.yml` | Rodar T11 e T13. Ter README com arquitetura, roteiro dos três perfis, limites e instruções para repetir os testes. Exportar o contrato OpenAPI a partir da mesma aplicação, para leitura sem executar a demo. Revisar dados, segredos e licença antes da eventual publicação. |
+| M1 | Melhoria | Interface simples na mesma origem e vídeo | `static/` ou módulo visual pequeno, documentação | Demonstra abrir, assumir, comentar, resolver e encerrar. Funciona com teclado e identifica dados de demonstração. |
+| M2 | Melhoria | Categorias editáveis, alteração de prioridade e reatribuição | DTOs, serviços, migrations e testes do fluxo | Somente perfis autorizados fazem mudanças. Histórico registra antes e depois. Novas regras preservam isolamento. |
+| M3 | Melhoria | Hospedagem gratuita separada | Configuração de deploy em repositório próprio | Verificar HTTPS, TLS do banco, limite de recursos, persistência, custo zero e ausência de impacto nos outros projetos. |
+| F1 | Expansão futura | Reabertura, cancelamento, SLA, notificações e anexos | A definir | Aprovar a necessidade e o modelo de segurança de cada recurso antes de alterar a máquina de estados. |
+| F2 | Expansão futura | Organizações múltiplas, login federado e recuperação de senha | A definir | Exigir isolamento entre organizações e revisão de identidade antes de ampliar o escopo. |
+
+## Marcos de revisão
+
+1. **Aprovação desta etapa.** Escopo, papéis, estados, autenticação e concorrência aceitos.
+2. **Primeira fatia executável.** E1–E3. David roda o banco e explica a abertura de ponta a ponta.
+3. **Prova técnica central.** E4–E7. David implementa uma parte central, reproduz o 409, mostra o rollback e revisa commits e créditos.
+4. **Preparação pública.** E8. Validar build com checkout limpo, Compose, OpenAPI, testes, dados e README. Qualquer publicação obedece à aprovação da etapa, ao histórico verdadeiro e à revisão do conteúdo.
+
+Um commit representa uma mudança realizada e verificada. Registrar autor efetivo, revisão de David quando ocorrer e assistência por IA quando usada. Nenhuma tarefa futura é marcada como concluída no planejamento.

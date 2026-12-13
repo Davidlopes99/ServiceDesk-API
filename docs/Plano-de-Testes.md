@@ -1,0 +1,36 @@
+# Plano de testes do ServiceDesk API
+
+## Estratégia
+
+- **Unitários com JUnit.** Regras de estado do chamado, normalização, limites de validação e decisões de acesso por papel. Usar Mockito se for útil isolar consulta de conta ou gravação de evento. Regra pura usa objetos e asserções, sem carregar Spring.
+- **Integração com PostgreSQL real.** Spring Boot com Testcontainers, migrations Flyway e Hibernate em `validate`. Uma suíte testa persistência, consultas, integridade, concorrência e rollback. Uma suíte HTTP com porta aleatória verifica filtros, cookies, CSRF, status e JSON do fluxo completo.
+- **Smoke de distribuição.** `docker compose up --build`, health e roteiro ponta a ponta em banco novo. Reiniciar API e banco e confirmar persistência. A sessão em memória deve expirar no reinício da API.
+- **CI.** Maven Wrapper com `./mvnw -B verify` no Linux e `mvnw.cmd -B verify` no Windows. Surefire para `*Test`, Failsafe para `*IT`, ambos obrigatórios no fluxo de CI. JUnit XML como artefato em falha, sem dados sensíveis. Usar Docker no runner e limitar concorrência de execuções antigas. [Spring Boot e Testcontainers](https://docs.spring.io/spring-boot/reference/testing/testcontainers.html) · [Maven Failsafe](https://maven.apache.org/surefire/maven-failsafe-plugin/)
+
+## Casos de aceitação
+
+| ID | Nível | Comportamento observado |
+| --- | --- | --- |
+| T01 | HTTP + integração | Solicitante autenticado abre chamado válido. Resposta 201 e `Location`. Busca do registro retorna `OPEN`, responsável nulo e evento `CREATED`. |
+| T02 | HTTP | Campos ausentes, inválidos ou extras e tamanho de página fora do limite retornam 400 com Problem Details. Categoria inexistente na criação retorna 404. Nenhum chamado ou evento é criado. |
+| T03 | HTTP | Cadastro cria somente solicitante. Normalização torna duas variantes de e-mail uma única conta. Validar 409 de duplicidade, rotação de sessão no login, logout com invalidação, 401 sem sessão, 403 sem CSRF válido e resposta uniforme de falha de login. No perfil HTTPS, validar flags do cookie. |
+| T04 | HTTP + integração | Solicitantes isolados em lista, contagem, busca, detalhe, comentários e histórico. ID de terceiro e ID inexistente retornam o mesmo tipo de 404. Nenhum DTO contém e-mail de terceiros ou hash. |
+| T05 | Unitário + HTTP | Percorrer as quatro etapas válidas. Rejeitar pulo para encerrado, encerramento por técnico, chamada repetida e tentativa de comentar em encerrado. Conferir os 403, 409, eventos e estado após cada comando. |
+| T06 | HTTP + integração | Técnico assume para si, administrador atribui a conta técnica e outro técnico perde visibilidade. Rejeitar atribuição a solicitante e escrita por perfil indevido. Um responsável, um evento por atribuição. |
+| T07 | HTTP + integração | Corrida de atribuição no mesmo chamado. Duas ações válidas iniciadas no mesmo estado produzem um 200 e um 409. Banco registra só o vencedor e um evento `ASSIGNED`. Uma tentativa nova por técnico que perdeu acesso recebe 404. |
+| T08 | Integração | Induzir falha real na gravação do evento após a atualização ter chegado ao PostgreSQL. Após o rollback, estado, versão, responsável, comentários e histórico ficam como antes. |
+| T09 | Integração | PostgreSQL rejeita e-mail repetido, FK inválida, status incompatível com responsável e evento que referencia comentário de outro chamado. Conferir constraints e SQLSTATE, evitando depender da redação da mensagem. |
+| T10 | HTTP + integração | Dados com mesmo timestamp e repetição de título. Verificar ordem com ID de desempate, páginas sem repetição para conjunto estático, busca literal com curingas escapados, combinação dos filtros e contagem que respeita escopo. |
+| T11 | Integração + smoke | PostgreSQL vazio recebe migrations uma vez, tem categorias e fica saudável com Hibernate em `validate`. Inspecionar reinício e comandos de execução em Compose com volume próprio. |
+| T12 | HTTP + integração | Comentário e encerramento disputam a mesma versão em `RESOLVED`. Se o encerramento confirma primeiro, comentário e evento não persistem. Se o comentário confirma primeiro, o comando concorrente de fechamento conflita e o encerramento pode ser tentado com estado atualizado. |
+| T13 | HTTP | OpenAPI local descreve cookie, CSRF, erros e paginação. Perfil público mantém Swagger e endpoints detalhados do Actuator indisponíveis. |
+
+## Reproduzir concorrência sem depender do relógio
+
+1. Criar e confirmar fixtures antes de iniciar a corrida. O método de teste não usa transação externa englobando a execução. Configurar pelo menos duas conexões disponíveis no pool.
+2. Usar dois clientes HTTP com sessões independentes, um por técnico. Cada requisição usa a própria thread e transação. Um ponto de sincronização exclusivo do teste, depois da leitura e da validação inicial e antes da escrita, espera os dois trabalhadores. A barreira tem timeout e propaga falhas das threads ao teste. Evitar `sleep` para tentar sincronizar.
+3. Em T07, registrar que ambas as requisições leram `OPEN` e a mesma versão. Liberar o avanço e aguardar ambas as respostas. Confirmar o par de códigos, sem depender de qual técnico ganhou. Ler dados em nova transação e confirmar incremento único da versão, responsável correspondente ao vencedor e um único evento de atribuição.
+4. Para T12, usar travas de sincronização do teste em duas variações. Permitir que um comando conclua a transação antes de liberar a escrita do outro, depois inverter a ordem em fixture separada. Confirmar estado, evento e comentário persistido ou revertido conforme o resultado.
+5. Para T08, aplicar uma restrição descartável no banco do teste que rejeite o evento esperado, ou inserir no serviço um colaborador de escrita exclusivo do teste que provoque uma violação de integridade real após `flush` do chamado. Confirmar a exceção, consultar em outra transação e remover a fixture. Manter o teste isolado de testes que usam o mesmo esquema em paralelo.
+
+Se o conflito só ocorrer quando o Hibernate confirmar a transação, a suite HTTP ainda precisa observar 409. Testes unitários de validação não substituem essa demonstração, pois não exercitam flush, commit ou bloqueios reais. Resultados conhecidos nesta etapa são critérios esperados, sem contagem de testes executados.
