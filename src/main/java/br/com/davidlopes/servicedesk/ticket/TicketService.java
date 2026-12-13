@@ -54,10 +54,30 @@ class TicketService {
 
     @Transactional(readOnly = true)
     public TicketResponse get(AccountPrincipal account, UUID id) {
-        Specification<Ticket> byId = (ticket, query, criteria) -> criteria.equal(ticket.get("id"), id);
-        Ticket ticket = tickets.findOne(byId.and(TicketAccessPolicy.visibleTo(account)))
-                .orElseThrow(() -> new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND));
+        Ticket ticket = visibleTicket(account, id);
         return detail(ticket, categories.require(ticket.categoryId()));
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public TicketResponse assign(AccountPrincipal actor, UUID id, AssignTicketRequest request) {
+        Ticket ticket = visibleTicket(actor, id);
+        UUID technicianId = TicketAccessPolicy.assignmentTarget(actor, request.assigneeId());
+        AccountSummary assignee = accounts.requireTechnician(technicianId);
+        try {
+            ticket.assign(technicianId, Instant.now());
+        } catch (Ticket.StateConflict conflict) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.TICKET_STATE_CONFLICT);
+        }
+        // Flush the versioned update before the event insert. Both still belong to this transaction.
+        tickets.flush();
+        events.save(TicketEvent.assigned(ticket, actor.id()));
+        return detail(ticket, categories.require(ticket.categoryId()), assignee);
+    }
+
+    private Ticket visibleTicket(AccountPrincipal account, UUID id) {
+        Specification<Ticket> byId = (ticket, query, criteria) -> criteria.equal(ticket.get("id"), id);
+        return tickets.findOne(byId.and(TicketAccessPolicy.visibleTo(account)))
+                .orElseThrow(() -> new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -88,8 +108,12 @@ class TicketService {
     }
 
     private TicketResponse detail(Ticket ticket, CategoryResponse category) {
-        AccountSummary requester = accounts.requireSummary(ticket.requesterId());
         AccountSummary assignee = ticket.assigneeId() == null ? null : accounts.requireSummary(ticket.assigneeId());
+        return detail(ticket, category, assignee);
+    }
+
+    private TicketResponse detail(Ticket ticket, CategoryResponse category, AccountSummary assignee) {
+        AccountSummary requester = accounts.requireSummary(ticket.requesterId());
         return new TicketResponse(ticket.id(), ticket.title(), ticket.description(), ticket.priority(), ticket.status(),
                 category, requester, assignee, ticket.createdAt(), ticket.updatedAt());
     }

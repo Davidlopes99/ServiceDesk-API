@@ -1,5 +1,7 @@
 package br.com.davidlopes.servicedesk.ticket;
 
+import java.util.UUID;
+
 import org.springframework.data.jpa.domain.Specification;
 
 import br.com.davidlopes.servicedesk.identity.AccountPrincipal;
@@ -15,6 +17,19 @@ final class TicketAccessPolicy {
         if (account.role() != Role.REQUESTER) {
             throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
         }
+    }
+
+    static UUID assignmentTarget(AccountPrincipal actor, UUID requestedId) {
+        return switch (actor.role()) {
+            case REQUESTER -> throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
+            case TECHNICIAN -> {
+                if (requestedId != null) {
+                    throw new ApiProblems.Failure(ApiProblems.Kind.VALIDATION_ERROR);
+                }
+                yield actor.id();
+            }
+            case ADMIN -> requestedId;
+        };
     }
 
     static Specification<Ticket> visibleTo(AccountPrincipal account) {

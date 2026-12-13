@@ -35,6 +35,9 @@ public class ApiProblems {
         NOT_FOUND(404, "Recurso inexistente", "O recurso solicitado está indisponível."),
         METHOD_NOT_ALLOWED(405, "Método não permitido", "Verifique o método HTTP da operação."),
         EMAIL_UNAVAILABLE(409, "E-mail indisponível", "Não foi possível cadastrar este e-mail."),
+        TICKET_VERSION_CONFLICT(409, "Conflito no chamado",
+                "O chamado mudou durante a operação. Atualize a consulta e tente novamente se a ação ainda estiver disponível."),
+        TICKET_STATE_CONFLICT(409, "Conflito no chamado", "O estado atual do chamado não permite a atribuição."),
         UNSUPPORTED_MEDIA_TYPE(415, "Mídia incompatível", "Use o tipo de conteúdo esperado pela operação."),
         REQUEST_REJECTED(400, "Requisição recusada", "Verifique a requisição e tente novamente."),
         INTERNAL_ERROR(500, "Erro interno", "Não foi possível concluir a operação.");
@@ -82,7 +85,11 @@ public class ApiProblems {
     ProblemDetail body(HttpServletRequest request, Kind kind, List<FieldIssue> issues) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(kind.status), kind.detail);
         problem.setTitle(kind.title);
-        problem.setType(URI.create("urn:servicedesk:problem:" + kind.name().toLowerCase(Locale.ROOT).replace('_', '-')));
+        String type = switch (kind) {
+            case TICKET_VERSION_CONFLICT, TICKET_STATE_CONFLICT -> "ticket-conflict";
+            default -> kind.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        };
+        problem.setType(URI.create("urn:servicedesk:problem:" + type));
         problem.setInstance(URI.create(request.getRequestURI()));
         problem.setProperty("code", kind.name());
         problem.setProperty("requestId", request.getAttribute(RequestIdFilter.ATTRIBUTE));

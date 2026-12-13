@@ -11,8 +11,11 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
+import org.hibernate.annotations.DynamicUpdate;
+
 @Entity
 @Table(name = "tickets")
+@DynamicUpdate
 class Ticket {
 
     @Id
@@ -71,6 +74,21 @@ class Ticket {
         ticket.createdAt = now;
         ticket.updatedAt = now;
         return ticket;
+    }
+
+    void assign(UUID technicianId, Instant now) {
+        if (technicianId == null || now == null) {
+            throw new IllegalArgumentException("Técnico e instante de atribuição são obrigatórios.");
+        }
+        if (status != TicketStatus.OPEN || assigneeId != null) {
+            throw new StateConflict();
+        }
+        assigneeId = technicianId;
+        status = TicketStatus.IN_PROGRESS;
+        updatedAt = now.isBefore(updatedAt) ? updatedAt : now;
+    }
+
+    static final class StateConflict extends RuntimeException {
     }
 
     UUID id() { return id; }

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.davidlopes.servicedesk.identity.AccountPrincipal;
+import tools.jackson.databind.node.ObjectNode;
 
 @RestController
 @RequestMapping("/api/v1/tickets")
@@ -32,6 +33,12 @@ class TicketController {
             @Valid @RequestBody OpenTicketRequest request) {
         TicketResponse ticket = service.open(account, request);
         return ResponseEntity.created(URI.create("/api/v1/tickets/" + ticket.id())).body(ticket);
+    }
+
+    @PostMapping(path = "/{ticketId}/assignments", consumes = "application/json")
+    TicketResponse assign(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
+            @RequestBody ObjectNode body) {
+        return service.assign(account, ticketId, AssignTicketRequest.from(body));
     }
 
     @GetMapping("/{ticketId}")

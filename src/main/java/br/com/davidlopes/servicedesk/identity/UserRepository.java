@@ -16,7 +16,12 @@ interface UserRepository extends Repository<User, UUID> {
 
     Optional<AccountSummary> findProjectedById(UUID id);
 
+    Optional<AssignmentAccount> findAssignmentAccountById(UUID id);
+
     List<AccountSummary> findProjectedByIdIn(Collection<UUID> ids);
+
+    record AssignmentAccount(UUID id, String displayName, Role role) {
+    }
 
     @Modifying
     @Query(value = """

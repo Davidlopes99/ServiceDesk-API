@@ -9,6 +9,8 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.davidlopes.servicedesk.shared.web.ApiProblems;
+
 @Service
 public class AccountDirectory {
 
@@ -28,5 +30,18 @@ public class AccountDirectory {
     public Map<UUID, AccountSummary> summaries(Collection<UUID> ids) {
         return users.findProjectedByIdIn(ids).stream()
                 .collect(Collectors.toMap(AccountSummary::id, Function.identity()));
+    }
+
+    @Transactional(readOnly = true)
+    public AccountSummary requireTechnician(UUID id) {
+        if (id == null) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.VALIDATION_ERROR);
+        }
+        var user = users.findAssignmentAccountById(id)
+                .orElseThrow(() -> new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND));
+        if (user.role() != Role.TECHNICIAN) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.VALIDATION_ERROR);
+        }
+        return new AccountSummary(user.id(), user.displayName());
     }
 }

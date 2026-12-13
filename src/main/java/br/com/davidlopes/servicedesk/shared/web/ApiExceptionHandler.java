@@ -4,7 +4,9 @@ import java.util.Comparator;
 import java.util.List;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.persistence.OptimisticLockException;
 
+import org.hibernate.StaleObjectStateException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
@@ -12,6 +14,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -37,6 +40,14 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception error, HttpServletRequest request) {
+        // The transaction proxy has already unwound. Commit can wrap the ORM failure.
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof OptimisticLockingFailureException || cause instanceof OptimisticLockException
+                    || cause instanceof StaleObjectStateException) {
+                return response(problems.body(request, ApiProblems.Kind.TICKET_VERSION_CONFLICT, List.of()),
+                        new HttpHeaders());
+            }
+        }
         LOG.error("Request {} failed ({})", request.getAttribute(RequestIdFilter.ATTRIBUTE),
                 error.getClass().getSimpleName());
         return response(problems.body(request, ApiProblems.Kind.INTERNAL_ERROR, List.of()), new HttpHeaders());

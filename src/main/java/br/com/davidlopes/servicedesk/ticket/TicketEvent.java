@@ -56,4 +56,16 @@ class TicketEvent {
         event.createdAt = ticket.createdAt();
         return event;
     }
+
+    static TicketEvent assigned(Ticket ticket, UUID actorId) {
+        TicketEvent event = new TicketEvent();
+        event.ticketId = ticket.id();
+        event.actorId = actorId;
+        event.kind = TicketEventKind.ASSIGNED;
+        event.fromStatus = TicketStatus.OPEN;
+        event.toStatus = ticket.status();
+        event.assigneeId = ticket.assigneeId();
+        event.createdAt = ticket.updatedAt();
+        return event;
+    }
 }
