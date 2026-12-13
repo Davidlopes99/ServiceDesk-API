@@ -1,5 +1,7 @@
 package br.com.davidlopes.servicedesk.identity;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -13,6 +15,8 @@ interface UserRepository extends Repository<User, UUID> {
     Optional<User> findByEmail(String email);
 
     Optional<AccountSummary> findProjectedById(UUID id);
+
+    List<AccountSummary> findProjectedByIdIn(Collection<UUID> ids);
 
     @Modifying
     @Query(value = """
