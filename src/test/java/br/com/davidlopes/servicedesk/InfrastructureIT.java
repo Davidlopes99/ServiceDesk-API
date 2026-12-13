@@ -16,19 +16,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -36,35 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(InfrastructureIT.ContainerDatabase.class)
-class InfrastructureIT {
-
-    @TestConfiguration(proxyBeanMethods = false)
-    @ConditionalOnProperty(name = "servicedesk.test.external-postgres", havingValue = "false", matchIfMissing = true)
-    static class ContainerDatabase {
-
-        @Bean
-        @ServiceConnection
-        PostgreSQLContainer postgres() {
-            return new PostgreSQLContainer("postgres:17.12")
-                    .withDatabaseName("servicedesk_e1_test");
-        }
-    }
-
-    @DynamicPropertySource
-    static void nativePostgres(DynamicPropertyRegistry properties) {
-        String url = System.getenv("SERVICEDESK_TEST_DB_URL");
-        if (url == null) {
-            return;
-        }
-        if (!url.matches("jdbc:postgresql://(127\\.0\\.0\\.1|localhost):[0-9]+/servicedesk_e1_test")) {
-            throw new IllegalArgumentException("Use um PostgreSQL local descartável com banco servicedesk_e1_test");
-        }
-        properties.add("servicedesk.test.external-postgres", () -> "true");
-        properties.add("spring.datasource.url", () -> url);
-        properties.add("spring.datasource.username", () -> System.getenv("SERVICEDESK_TEST_DB_USER"));
-        properties.add("spring.datasource.password", () -> System.getenv("SERVICEDESK_TEST_DB_PASSWORD"));
-    }
+@Import(PostgresIntegrationTest.ContainerDatabase.class)
+class InfrastructureIT extends PostgresIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate transaction;
