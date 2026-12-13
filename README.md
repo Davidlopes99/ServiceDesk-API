@@ -1,0 +1,73 @@
+# ServiceDesk API
+
+Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. A E1 cobre infraestrutura, migration inicial e saúde da aplicação. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
+
+## Rodar com Docker Compose
+
+Pré-requisito: Docker com Compose e daemon ativo. Na raiz deste projeto, copie `.env.example` para `.env` e defina uma senha nova em `SERVICEDESK_DB_PASSWORD`. Os passos abaixo usam PowerShell. Em Linux, use `cp .env.example .env` no lugar de `Copy-Item`.
+
+```powershell
+Copy-Item .env.example .env
+# Edite o .env e preencha SERVICEDESK_DB_PASSWORD antes de prosseguir.
+docker compose config --quiet
+docker compose up --build --wait
+Invoke-RestMethod http://127.0.0.1:8080/actuator/health
+```
+
+Em Linux, consulte com `curl -fsS http://127.0.0.1:8080/actuator/health`. A resposta saudável é HTTP 200 com `{"status":"UP"}`. A porta do host pode ser alterada em `SERVICEDESK_PORT`. A API só é publicada no loopback e o PostgreSQL é acessível aos serviços da rede do projeto. `docker compose down` encerra serviços e preserva os dados no volume. Para mudar a senha de um banco já inicializado, altere a senha da conta no PostgreSQL e sincronize o `.env`.
+
+## Build e testes
+
+Com Java 21 no `JAVA_HOME` e um runtime Docker ativo:
+
+```powershell
+.\mvnw.cmd -v
+.\mvnw.cmd -B clean verify
+```
+
+Em Linux, use `./mvnw -B clean verify`. O Maven Wrapper baixa o Maven 3.9.16 e valida a distribuição pelo checksum fixado. `test` executa os futuros testes unitários via Surefire. `verify` também executa `InfrastructureIT` via Failsafe. O modo padrão usa Testcontainers para criar um PostgreSQL descartável com a mesma imagem do Compose. A falha por runtime ausente aparece como falha da suíte, sem pular testes.
+
+### Alternativa no Windows sem Docker
+
+Use um PostgreSQL **17** local descartável, em loopback, com um banco vazio chamado `servicedesk_e1_test` e um usuário dedicado com permissão para criar tabelas nesse banco. Substitua os exemplos de porta e usuário pelos que você provisionou. Execute na mesma sessão do PowerShell. A suíte valida o destino antes de abrir a conexão.
+
+```powershell
+$env:SERVICEDESK_TEST_DB_URL = 'jdbc:postgresql://127.0.0.1:55471/servicedesk_e1_test'
+$env:SERVICEDESK_TEST_DB_USER = 'servicedesk_e1_test'
+$env:SERVICEDESK_TEST_DB_PASSWORD = Read-Host 'Senha do PostgreSQL local' -MaskInput
+.\mvnw.cmd -B clean verify
+Remove-Item Env:SERVICEDESK_TEST_DB_PASSWORD
+```
+
+Para iniciar o JAR com PostgreSQL nativo, configure `SERVICEDESK_DB_URL`, `SERVICEDESK_DB_USER` e `SERVICEDESK_DB_PASSWORD` para um banco de desenvolvimento dedicado. O aplicativo Spring lê essas variáveis do processo. O `.env` é carregado pelo Compose quando usado nesse modo.
+
+```powershell
+.\mvnw.cmd -B -DskipTests package
+java -jar target/servicedesk-api.jar
+```
+
+## Entenda a inicialização
+
+| Arquivo ou conceito | Função |
+| --- | --- |
+| [pom.xml](pom.xml) · Maven | Define versão do Java, dependências e plugins. Maven compila `src/main`, usa `src/test` para testes e empacota o JAR em `target`. |
+| [ServiceDeskApplication.java](src/main/java/br/com/davidlopes/servicedesk/ServiceDeskApplication.java) · Spring Boot | A classe principal cria o contexto. As dependências ativam o servidor HTTP, o pool de conexões, o Flyway, a JPA e o Actuator. |
+| [application.yml](src/main/resources/application.yml) · JDBC | A URL identifica host, porta e banco PostgreSQL. O usuário e a senha vêm do ambiente. Hibernate roda em modo `validate`. Nesta etapa ainda não existem entidades para comparar com as tabelas. |
+| [V1__identity_and_categories.sql](src/main/resources/db/migration/V1__identity_and_categories.sql) · Flyway | Cria `users` e `categories` com chaves, unicidade e checks. Insere Acesso, Equipamento e Software e registra V1 em `flyway_schema_history`. Uma versão aplicada é conferida nas próximas inicializações. |
+| [Dockerfile](Dockerfile) · imagem | O primeiro estágio compila com JDK. O segundo inclui o JAR, usa um JRE e executa como usuário sem privilégios administrativos. Imagem é o pacote que o Docker usa para criar um container. |
+| [compose.yaml](compose.yaml) · containers e volume | Containers executam API e PostgreSQL em uma rede do projeto. O volume guarda os arquivos de dados independentemente do ciclo de vida dos containers. |
+| Actuator e healthchecks | O Compose verifica o PostgreSQL com `pg_isready` antes de iniciar a API. O healthcheck da API consulta o Actuator, que também verifica o banco e só publica o estado resumido. |
+| [InfrastructureIT.java](src/test/java/br/com/davidlopes/servicedesk/InfrastructureIT.java) · Testcontainers | Sobe um PostgreSQL real de teste, conecta o Spring e exercita HTTP, migrations, tipos e restrições. A alternativa nativa usa a mesma suíte com banco dedicado no loopback. |
+
+## Exercício
+
+1. Suba os serviços e consulte o health. Compare o resultado de `docker compose ps` com o HTTP 200.
+2. Use `docker compose exec db psql -U servicedesk -d servicedesk -c "SELECT slug, name FROM categories ORDER BY slug;"`. Você deve ver três categorias.
+3. Consulte `flyway_schema_history` com `SELECT version, success FROM flyway_schema_history;`. Reinicie o banco, aguarde o healthcheck e reinicie a API. Repita as consultas. Deve haver a mesma versão `1` e as mesmas três categorias.
+4. Explique com suas palavras qual componente cria as tabelas e qual peça conserva os dados após o reinício. Confira que `/actuator/env` responde 404.
+
+No Windows sem Docker, use a alternativa nativa para executar os testes. Para verificar containers, rode o roteiro acima em um ambiente Docker, por exemplo Linux com o projeto local e daemon ativo.
+
+## Validação da E1
+
+O build e nove verificações de integração passaram no Windows com Java 21 e PostgreSQL nativo 17.12. O JAR respondeu HTTP 200 antes e depois de reiniciar a API e o banco. A linha fictícia permaneceu e o Flyway manteve uma única aplicação da V1. A configuração do Compose passou em `config -q`. A subida em containers e a execução por Testcontainers aguardam um daemon Docker.
