@@ -156,3 +156,27 @@ Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [p
 ```
 
 Informe os e-mails fictícios e as senhas nos prompts, que ocultam a entrada das senhas. O roteiro cadastra dois solicitantes fictícios, abre quatro chamados e compara pesquisa, prioridade, paginação e escopo nas quatro sessões. `-ShowSample` imprime uma página fictícia retornada pela API em tempo real. As fixtures permanecem no banco descartável. A suíte de integração também coloca chamados atribuídos, resolvidos e encerrados diretamente na base para verificar os estados que ainda carecem de endpoints de escrita.
+
+## Participação prática E5
+
+Em uma branch local, leia `Ticket.assign` e escreva um teste que atribua um chamado e tente atribuí-lo novamente, com outro técnico e um horário posterior. Verifique que a tentativa falha e que responsável, estado e `updatedAt` da primeira atribuição continuam iguais. Execute `mvnw.cmd '-Dtest=TicketAssignmentTest' test`. Depois leia o teste HTTP repetido e explique por que chamar a mesma API duas vezes em sequência produz um conflito de estado ou 404, enquanto duas transações que leram a mesma versão produzem conflito de versão. [Conceitos, diagrama e SQL observado](Concorrencia-E5.md)
+
+### Roteiro PowerShell da E5
+
+Com PowerShell 7, configure um PostgreSQL local descartável. [Provisione duas contas técnicas e uma administrativa](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e rode da raiz do projeto:
+
+```powershell
+$id = .\docs\scripts\demo-e5.ps1 -Origin http://127.0.0.1:8080
+```
+
+O roteiro solicita e-mails e senhas fictícios, com entrada oculta para senhas, e cadastra o solicitante automaticamente. Depois confira o chamado e o histórico com o cliente PostgreSQL apontando para o mesmo banco. Configure `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` no terminal.
+
+```powershell
+@'
+SELECT status, assignee_id, version, updated_at FROM tickets WHERE id = :'ticket_id';
+SELECT kind, actor_id, assignee_id, from_status, to_status, created_at
+FROM ticket_events WHERE ticket_id = :'ticket_id' ORDER BY id;
+'@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$id" --file=-
+```
+
+A corrida determinística usa a suíte `TicketAssignmentIT`, com o banco nativo descrito no README. O roteiro do JAR demonstra o fluxo sequencial e o efeito da atribuição sobre a visibilidade.

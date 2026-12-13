@@ -8,7 +8,7 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
-Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. A E4 disponibiliza a listagem paginada no mesmo escopo. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. A E4 disponibiliza a listagem paginada no mesmo escopo. A E5 disponibiliza a primeira atribuição de um chamado aberto. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
 
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliz
 | POST `/tickets` | Solicitante | `{title,description,priority,categoryId}` | 201, `Location` e detalhe | 400, 401, 403, 404 categoria inexistente, 415 |
 | GET `/tickets` | Autenticado | `page`, `size`, `q`, `status`, `priority`, `categoryId` opcionais | 200, lista paginada dentro do escopo | 400, 401 |
 | GET `/tickets/{ticketId}` | Autenticado com visibilidade | — | 200, detalhe | 400, 401, 404 |
-| POST `/tickets/{ticketId}/assignments` | Técnico para si ou admin indicando técnico | `{}` para técnico ou `{assigneeId}` para admin | 200, detalhe atualizado | 400, 401, 403, 404, 409, 415 |
+| POST `/tickets/{ticketId}/assignments` | Técnico para si ou admin indicando técnico, com sessão e CSRF | `{}` para técnico ou `{assigneeId}` para admin | 200, detalhe atualizado após commit | 400, 401, 403, 404, 409, 415, 500 |
 | POST `/tickets/{ticketId}/transitions` | Responsável ou admin para resolver. Solicitante titular ou admin para encerrar. | `{targetStatus}` | 200, detalhe atualizado | 400, 401, 403, 404, 409, 415 |
 | GET `/tickets/{ticketId}/comments` | Autenticado com visibilidade | `page`, `size` | 200, lista paginada | 400, 401, 404 |
 | POST `/tickets/{ticketId}/comments` | Solicitante titular, responsável ou admin | `{body}` | 201, comentário criado | 400, 401, 403, 404, 409, 415 |
@@ -191,6 +191,12 @@ flowchart TD
 ```
 
 ### Atribuição concorrente
+
+Envie `Content-Type: application/json`. Para um técnico, somente `{}` é válido e o responsável vem da sessão. Para um admin, envie apenas `assigneeId` com o UUID de um técnico. Campo desconhecido, JSON fora do formato, UUID inválido, `null`, ausência de ID para admin ou conta existente de outro papel devolvem 400. UUID de conta ausente, chamado inexistente ou fora da visibilidade devolvem 404. Solicitante autenticado com CSRF válido recebe 403 se o chamado estiver visível.
+
+O sucesso responde 200 com o detalhe em `IN_PROGRESS` e o resumo do técnico. O titular, o responsável e o admin continuam vendo o chamado. Os demais técnicos perdem o acesso na listagem e no detalhe. O evento `ASSIGNED` registra o ator autenticado, o responsável, o estado anterior `OPEN`, o novo estado e o mesmo instante de `updatedAt`.
+
+Um chamado visível já atribuído devolve `TICKET_STATE_CONFLICT`. Uma requisição que começou com a versão anterior e perdeu a atualização devolve `TICKET_VERSION_CONFLICT`, mesmo que naquele momento já tenha perdido visibilidade. A nova solicitação de um técnico sem visibilidade devolve 404. Os dois conflitos usam o tipo `urn:servicedesk:problem:ticket-conflict` e omitem a identidade do vencedor. [Evidências de concorrência e rollback](Concorrencia-E5.md)
 
 ```mermaid
 sequenceDiagram

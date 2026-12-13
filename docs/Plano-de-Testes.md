@@ -38,6 +38,10 @@ Para emitir o SQL capturado, acrescente `'-Dservicedesk.e4.printSql=true'` ao co
 
 `docker compose config -q` passou com a configuração existente. `docker compose ps` encontrou o pipe do daemon indisponível no Windows. Execução de Compose e Testcontainers continuam pendentes.
 
+## Regressão e validação da E5
+
+`mvnw.cmd -B clean verify` passou no Windows com Java 21 e PostgreSQL 17.12 nativo. Foram 9 testes unitários e 49 de integração, incluindo os 44 anteriores e sem testes ignorados. Os novos casos agrupam autorização, entrada, CSRF, visibilidade, persistência e rollback. `TicketAssignmentIT` executa o T07 cinco vezes, cada uma com sua própria fixture. Acrescente `'-Dservicedesk.e5.printSql=true'` ao comando para exibir o SQL com placeholders e a confirmação das corridas. [Evidências da E5](Concorrencia-E5.md)
+
 ## Reproduzir concorrência sem depender do relógio
 
 1. Criar e confirmar fixtures antes de iniciar a corrida. O método de teste não usa transação externa englobando a execução. Configurar pelo menos duas conexões disponíveis no pool.
@@ -46,4 +50,4 @@ Para emitir o SQL capturado, acrescente `'-Dservicedesk.e4.printSql=true'` ao co
 4. Para T12, usar travas de sincronização do teste em duas variações. Permitir que um comando conclua a transação antes de liberar a escrita do outro, depois inverter a ordem em fixture separada. Confirmar estado, evento e comentário persistido ou revertido conforme o resultado.
 5. Para T08, aplicar uma restrição descartável no banco do teste que rejeite o evento esperado, ou inserir no serviço um colaborador de escrita exclusivo do teste que provoque uma violação de integridade real após `flush` do chamado. Confirmar a exceção, consultar em outra transação e remover a fixture. Manter o teste isolado de testes que usam o mesmo esquema em paralelo.
 
-Se o conflito só ocorrer quando o Hibernate confirmar a transação, a suite HTTP ainda precisa observar 409. Testes unitários de validação não substituem essa demonstração, pois não exercitam flush, commit ou bloqueios reais. Resultados conhecidos nesta etapa são critérios esperados, sem contagem de testes executados.
+Na E5 o conflito ocorreu no flush e foi tratado após o fim da transação. A conversão para 409 também reconhece exceções otimistas encapsuladas. As variações para encerramento e comentários permanecem critérios das etapas correspondentes.

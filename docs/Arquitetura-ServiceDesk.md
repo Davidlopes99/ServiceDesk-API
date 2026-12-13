@@ -55,6 +55,12 @@ O cadastro normaliza o e-mail e faz um `INSERT ... ON CONFLICT ON CONSTRAINT use
 
 **Escolha proposta:** `@Version` em `Ticket`. Atribuição e transição atualizam a própria linha. Comentários obtêm `OPTIMISTIC_FORCE_INCREMENT` para participar do controle de versão do chamado. Os filhos e o evento vivem na mesma transação. Uma falha otimista pode aparecer no flush ou no commit. O tratamento deve ficar fora da transação que falhou e cobrir os dois momentos. Usar o isolamento padrão `READ COMMITTED`. A resposta só é produzida após concluir a transação. O cliente que recebe 409 pode recarregar e consultar o estado visível. Não há reenvio automático de mutação. O teste de corrida e o teste de comentário versus encerramento são condições de aceitação antes de fixar essa decisão. [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [PostgreSQL e isolamento](https://www.postgresql.org/docs/17/transaction-iso.html)
 
+### Atribuição transacional
+
+O controller recebe o principal da sessão e o DTO. O serviço consulta o chamado com a política de visibilidade compartilhada e resolve o técnico permitido. A camada de identidade confirma que a conta existe e tem papel técnico usando uma projeção. `Ticket.assign` verifica estado e responsável, atualiza os dois juntos e preserva a ordem dos timestamps mesmo se o relógio do servidor recuar.
+
+A transação de escrita opera em `READ_COMMITTED`. O Hibernate controla a versão e faz flush do UPDATE antes de inserir o evento. A transação confirma as duas gravações em conjunto. O tratamento MVC roda após o retorno ou a falha do proxy transacional e reconhece conflitos otimistas como 409, inclusive quando a exceção vem encapsulada. Erros inesperados continuam 500. [SQL, isolamento e roteiro de validação](Concorrencia-E5.md)
+
 ## Listagem de chamados
 
 O Spring Security resolve o principal da sessão antes da chamada ao controller. O controller valida os parâmetros tipados e entrega o principal e os filtros ao serviço. O serviço compõe `TicketAccessPolicy.visibleTo(account)`, também usado pelo detalhe, com a `Specification` de filtros. As duas condições chegam ao PostgreSQL na consulta da página e na contagem, quando necessária.
