@@ -4,6 +4,8 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 
 **13/12/2026 · E1 implementada e verificada em PostgreSQL nativo.** Build limpo, nove verificações de integração, health e persistência após reinício confirmados. Compose passou em `config -q`; execução em containers e Testcontainers seguem pendentes por falta de daemon no Windows. E2 permanece no backlog. [Diário](Diario-de-Desenvolvimento.md)
 
+**13/12/2026 · E2 implementada e verificada em PostgreSQL nativo.** Cadastro, papéis, sessão e CSRF validados. Os nove testes da E1 e os 14 da E2 passaram. Compose mantém a pendência de execução por falta de daemon. A E3, de categorias e abertura de chamados, segue aguardando início. [Diário](Diario-de-Desenvolvimento.md)
+
 | ID | Classe | Entrega | Arquivos centrais | Aceite |
 | --- | --- | --- | --- | --- |
 | E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |

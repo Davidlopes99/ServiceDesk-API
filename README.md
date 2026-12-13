@@ -1,6 +1,6 @@
 # ServiceDesk API
 
-Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. A E1 cobre infraestrutura, migration inicial e saúde da aplicação. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
+Base local para um sistema de chamados em Java 21, Spring Boot e PostgreSQL. As etapas E1 e E2 cobrem infraestrutura, saúde, cadastro, sessão HTTP e papéis. [Planejamento aprovado](docs/Especificacao-ServiceDesk.md) · [Backlog](docs/Backlog-ServiceDesk.md) · [Diário de desenvolvimento](docs/Diario-de-Desenvolvimento.md)
 
 ## Rodar com Docker Compose
 
@@ -43,8 +43,47 @@ Para iniciar o JAR com PostgreSQL nativo, configure `SERVICEDESK_DB_URL`, `SERVI
 
 ```powershell
 .\mvnw.cmd -B -DskipTests package
-java -jar target/servicedesk-api.jar
+java -jar target/servicedesk-api.jar --spring.profiles.active=local
 ```
+
+## Cadastro e sessão
+
+| Método e endpoint | Contrato da E2 |
+| --- | --- |
+| GET `/api/v1/auth/csrf` | Retorna `headerName` e `token` da sessão atual. O cliente guarda o cookie e envia o token no cabeçalho das escritas. |
+| POST `/api/v1/auth/register` | JSON com `displayName`, `email` e `password`. Retorna 201 com `id`, `displayName` e `role`. A conta tem papel `REQUESTER`. O cadastro não inicia uma sessão autenticada. |
+| POST `/api/v1/auth/login` | Formulário URL-encoded com `email` e `password`. Retorna 204 e renova o ID da sessão. Busque outro token CSRF após o login. |
+| GET `/api/v1/auth/me` | Retorna somente `id`, `displayName` e `role`. Sem sessão autenticada, retorna 401. |
+| POST `/api/v1/auth/logout` | Exige sessão e token CSRF. Retorna 204, encerra a sessão e expira o cookie. |
+
+O perfil `local` habilita cadastro e aceita cookie de sessão sobre HTTP. A API fica no loopback por padrão. O Compose usa esse perfil e limita a porta do host a `127.0.0.1`. Fora de `local`, o cookie é `Secure` e o cadastro fica desabilitado por padrão. O perfil `public-demo` também neutraliza as opções locais se os dois perfis forem selecionados juntos. `SERVICEDESK_REGISTRATION_ENABLED` permite configurar a disponibilidade do cadastro por ambiente. Em uma instalação servida por HTTPS, mantenha o perfil local desativado. Todos os cookies de sessão têm `HttpOnly`, `SameSite=Lax` e o servidor fecha sessões inativas após 30 minutos.
+
+Use o [exercício PowerShell da E2](docs/Guia-de-Aprendizagem.md#exercício-powershell-e2) para percorrer o fluxo completo. O [contrato](docs/Contrato-API.md) define os erros por etapa. Erros incluem `code` e `requestId` com `application/problem+json`.
+
+### Provisionamento local de técnicos e administradores
+
+Use o banco local do ServiceDesk. O comando inicia o Spring com o perfil `provision-user` sem servidor HTTP, grava uma conta e encerra o processo. Se o e-mail já existir, preserva a conta e o papel anteriores. Rode uma vez para cada técnico ou administrador. O exemplo pressupõe que as três variáveis `SERVICEDESK_DB_*` da seção anterior já estão configuradas.
+
+```powershell
+$env:SERVICEDESK_PROVISION_ROLE = 'TECHNICIAN' # ou ADMIN
+$env:SERVICEDESK_PROVISION_NAME = Read-Host 'Nome de exibição'
+$env:SERVICEDESK_PROVISION_EMAIL = Read-Host 'E-mail da conta local'
+$env:SERVICEDESK_PROVISION_PASSWORD = Read-Host 'Senha local' -MaskInput
+try {
+    java -jar target/servicedesk-api.jar --spring.profiles.active=provision-user
+} finally {
+    Remove-Item Env:SERVICEDESK_PROVISION_ROLE, Env:SERVICEDESK_PROVISION_NAME,
+        Env:SERVICEDESK_PROVISION_EMAIL, Env:SERVICEDESK_PROVISION_PASSWORD
+}
+```
+
+Para o banco do Compose, com o banco saudável, substitua o comando Java por:
+
+```powershell
+docker compose run --rm -e SERVICEDESK_PROVISION_ROLE -e SERVICEDESK_PROVISION_NAME -e SERVICEDESK_PROVISION_EMAIL -e SERVICEDESK_PROVISION_PASSWORD api --spring.profiles.active=provision-user
+```
+
+O cadastro via API sempre cria `REQUESTER`. A autorização específica de chamados entrará em etapa posterior.
 
 ## Entenda a inicialização
 

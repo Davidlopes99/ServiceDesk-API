@@ -25,3 +25,53 @@ Use o [backlog](Backlog-ServiceDesk.md) como sequência de prática. Em cada eta
 Após cada etapa, anotar data, problema, commit, o que David implementou, o que a IA auxiliou, o que David revisou ou alterou e o comando executado com seu resultado. Para mudanças de teste, anotar qual falha o teste detecta. O diário alimenta o README e a preparação de entrevista quando houver evidência. Um item planejado pertence ao backlog até ser feito.
 
 **Primeira participação proposta:** escrever a regra que cria o chamado em `OPEN` com solicitante autenticado e sem responsável, depois explicar como o evento `CREATED` fica na mesma transação. A etapa seguinte de participação é a atribuição concorrente. Esses recortes dão domínio sobre o núcleo do projeto sem exigir implementar toda a infraestrutura de uma vez.
+
+## Como a E2 funciona
+
+| Componente | Papel no ServiceDesk |
+| --- | --- |
+| `SecurityFilterChain` | Carrega a autenticação da sessão, aplica CSRF, encaminha o login e o logout aos filtros próprios e exige autenticação para as demais rotas da API. |
+| `AuthenticationManager` | O `ProviderManager` entrega a credencial ao `DaoAuthenticationProvider`. O provider obtém a conta do banco e verifica a senha. |
+| `UserDetailsService` | `AccountDetailsService` normaliza o e-mail, consulta a conta e constrói `AccountPrincipal` com ID, nome e papel. |
+| `PasswordEncoder` | O encoder gera um hash BCrypt para contas novas e compara a senha fornecida com o hash persistido. O principal descarta a credencial antes de ser gravado na sessão. |
+| `SecurityContext` e sessão HTTP | Após login, Spring Security muda o ID da sessão e grava a identidade autenticada no contexto. O navegador guarda somente o cookie com o identificador. O logout invalida a sessão e limpa o contexto. |
+| CSRF | O token é vinculado à sessão e vai num cabeçalho separado do cookie nas escritas. Após login ou logout, obtenha um token novo. |
+| DTOs e Bean Validation | O DTO normaliza os campos apropriados, valida nome e e-mail e mede os bytes UTF-8 da senha. Só os três campos públicos do DTO de resposta saem da API. |
+| Unicidade e erros | A constraint de e-mail resolve disputas dentro do PostgreSQL. `ON CONFLICT ON CONSTRAINT` transforma somente essa colisão em 409. Filtros e MVC escrevem Problem Details com o mesmo formato e ID de correlação. |
+
+**Cadastro.** ID de requisição → CSRF → DTO JSON e Bean Validation → serviço de cadastro → BCrypt → INSERT em transação → 201 ou 409. A resposta de sucesso contém ID, nome e papel. Dados inválidos param antes do INSERT.
+
+**Login.** ID de requisição → CSRF → filtro de formato do formulário → filtro de login do Spring → `AuthenticationManager` → consulta por e-mail e verificação BCrypt → rotação do ID, descarte da credencial, salvamento do contexto e 204. Na próxima requisição, `/me` usa o principal recuperado da sessão. Credenciais incorretas recebem 401 uniforme.
+
+## Exercício PowerShell E2
+
+Inicie o ServiceDesk com o perfil `local`. Use uma conta fictícia em banco de desenvolvimento. O `WebRequestSession` mantém os cookies entre as chamadas. O trecho usa PowerShell 7.
+
+```powershell
+$auth = 'http://127.0.0.1:8080/api/v1/auth'
+$email = 'aprendiz-' + [Guid]::NewGuid().ToString('N') + '@example.invalid'
+$password = Read-Host 'Senha fictícia com pelo menos 12 caracteres' -MaskInput
+try {
+    $csrf = Invoke-RestMethod "$auth/csrf" -SessionVariable browser
+    $headers = @{ ($csrf.headerName) = $csrf.token }
+    $body = @{ displayName = 'Pessoa de teste'; email = $email; password = $password } | ConvertTo-Json
+    Invoke-RestMethod "$auth/register" -Method Post -WebSession $browser -Headers $headers `
+        -ContentType 'application/json' -Body $body -StatusCodeVariable cadastro
+    Invoke-RestMethod "$auth/login" -Method Post -WebSession $browser -Headers $headers `
+        -ContentType 'application/x-www-form-urlencoded' -Body @{ email = $email; password = $password } `
+        -StatusCodeVariable login | Out-Null
+    $csrf = Invoke-RestMethod "$auth/csrf" -WebSession $browser
+    $headers = @{ ($csrf.headerName) = $csrf.token }
+    Invoke-RestMethod "$auth/me" -WebSession $browser
+    Invoke-RestMethod "$auth/logout" -Method Post -WebSession $browser -Headers $headers `
+        -StatusCodeVariable logout | Out-Null
+    $problem = Invoke-RestMethod "$auth/me" -WebSession $browser -SkipHttpErrorCheck -StatusCodeVariable acesso
+    "Cadastro $cadastro | login $login | logout $logout | acesso encerrado $acesso ($($problem.code))"
+} finally {
+    Remove-Variable password,body -ErrorAction SilentlyContinue
+}
+```
+
+Resultado esperado: 201, 204, 204 e 401. Repita o logout usando o token anônimo obtido antes do login para observar o 403 enquanto a sessão autenticada ainda estiver válida. Depois refaça com o token atual. Não imprima o cookie ou o token.
+
+**Sua alteração prática proposta.** Em uma branch local, acrescente ao teste de registro um caso para nome de exibição com um caractere de controle no meio. Confirme o 400 e a ausência da conta no PostgreSQL. Se quiser praticar a camada de erros, refine apenas a mensagem para essa restrição e descreva a mudança no commit. A participação fica registrada quando você executar o exercício.

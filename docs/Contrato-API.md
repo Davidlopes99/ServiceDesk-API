@@ -8,6 +8,8 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
+Na E2, os cinco endpoints de `/auth` e o health da E1 estão implementados. A API de categorias e de chamados continua prevista. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
 | GET `/auth/csrf` | Público | — | 200, `{headerName,token}`, sem cache | 500 |
@@ -27,6 +29,28 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 | GET `/actuator/health` | Público, fora do prefixo | — | 200, `{"status":"UP"}` | 503 indisponível, com estado resumido |
 
 CSRF 403, mídia 415 e 500 genérico são transversais onde aplicáveis. O Spring Security exige handlers dedicados para uniformizar 401 e 403. Para o login, um filtro simples de validação do formulário antes da autenticação traduz campos ausentes ou mídia incompatível para 400/415. Senhas erradas e contas desconhecidas recebem a mesma resposta 401.
+
+### Respostas observadas na execução local da E2
+
+Com cookie da sessão anônima, token CSRF no cabeçalho e JSON com `displayName`, `email` e `password`, `POST /api/v1/auth/register` respondeu **201** para a conta fictícia:
+
+```json
+{"id":"947b3722-b495-4cd1-8a03-9155b44aaa82","displayName":"Pessoa de teste","role":"REQUESTER"}
+```
+
+`POST /api/v1/auth/login` aceitou o e-mail e a senha no formulário URL-encoded e devolveu **204**. Depois de solicitar um token novo, `GET /api/v1/auth/me` retornou **200**. O logout com o novo token devolveu **204**. A consulta seguinte a `/me` devolveu **401**, com esta resposta Problem Details:
+
+```json
+{
+  "detail": "Entre com sua conta para continuar.",
+  "instance": "/api/v1/auth/me",
+  "status": 401,
+  "title": "Autenticação necessária",
+  "type": "urn:servicedesk:problem:authentication-required",
+  "code": "AUTHENTICATION_REQUIRED",
+  "requestId": "38e3008d-186e-4f4f-9243-8b911fe628f0"
+}
+```
 
 ### Campos, autorização e paginação
 
