@@ -51,6 +51,10 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                             case "displayName" -> "Informe um nome de 2 a 80 caracteres.";
                             case "email" -> "Informe um e-mail válido de até 254 caracteres.";
                             case "password" -> "Informe pelo menos 12 caracteres e no máximo 72 bytes UTF-8.";
+                            case "title" -> "Informe um título de 5 a 120 caracteres, sem caractere nulo.";
+                            case "description" -> "Informe uma descrição de 10 a 4.000 caracteres, sem caractere nulo.";
+                            case "priority" -> "Informe LOW, MEDIUM ou HIGH.";
+                            case "categoryId" -> "Informe a categoria do chamado.";
                             default -> "Revise este campo.";
                         }))
                 .distinct()

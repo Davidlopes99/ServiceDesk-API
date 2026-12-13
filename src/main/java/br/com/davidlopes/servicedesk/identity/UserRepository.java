@@ -12,6 +12,8 @@ interface UserRepository extends Repository<User, UUID> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<AccountSummary> findProjectedById(UUID id);
+
     @Modifying
     @Query(value = """
             INSERT INTO users (id, email_normalized, display_name, password_hash, role)

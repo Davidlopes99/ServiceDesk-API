@@ -4,6 +4,9 @@ spring:
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
   datasource:
     url: ${SERVICEDESK_DB_URL}
     username: ${SERVICEDESK_DB_USER}

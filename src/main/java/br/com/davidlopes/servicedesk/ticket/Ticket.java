@@ -1,0 +1,73 @@
+package br.com.davidlopes.servicedesk.ticket;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+
+@Entity
+@Table(name = "tickets")
+class Ticket {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "requester_id", nullable = false, updatable = false)
+    private UUID requesterId;
+
+    @Column(name = "assignee_id")
+    private UUID assigneeId;
+
+    @Column(name = "category_id", nullable = false)
+    private UUID categoryId;
+
+    @Column(nullable = false, length = 120)
+    private String title;
+
+    @Column(nullable = false, length = 4000)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 8)
+    private TicketPriority priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private TicketStatus status;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected Ticket() {
+    }
+
+    static Ticket open(UUID requesterId, UUID categoryId, String title, String description,
+            TicketPriority priority, Instant now) {
+        // Exercise reserved for David. TicketOpeningTest describes the expected behavior.
+        throw new UnsupportedOperationException("A regra de abertura está reservada para o exercício da E3.");
+    }
+
+    UUID id() { return id; }
+    UUID requesterId() { return requesterId; }
+    UUID assigneeId() { return assigneeId; }
+    UUID categoryId() { return categoryId; }
+    String title() { return title; }
+    String description() { return description; }
+    TicketPriority priority() { return priority; }
+    TicketStatus status() { return status; }
+    Instant createdAt() { return createdAt; }
+    Instant updatedAt() { return updatedAt; }
+}

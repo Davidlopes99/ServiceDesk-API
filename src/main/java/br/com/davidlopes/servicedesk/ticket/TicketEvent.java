@@ -1,0 +1,59 @@
+package br.com.davidlopes.servicedesk.ticket;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "ticket_events")
+class TicketEvent {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "ticket_id", nullable = false)
+    private UUID ticketId;
+
+    @Column(name = "actor_id", nullable = false)
+    private UUID actorId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 24)
+    private TicketEventKind kind;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "from_status", length = 16)
+    private TicketStatus fromStatus;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "to_status", length = 16)
+    private TicketStatus toStatus;
+
+    @Column(name = "assignee_id")
+    private UUID assigneeId;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    protected TicketEvent() {
+    }
+
+    static TicketEvent created(Ticket ticket) {
+        TicketEvent event = new TicketEvent();
+        event.ticketId = ticket.id();
+        event.actorId = ticket.requesterId();
+        event.kind = TicketEventKind.CREATED;
+        event.toStatus = ticket.status();
+        event.createdAt = ticket.createdAt();
+        return event;
+    }
+}

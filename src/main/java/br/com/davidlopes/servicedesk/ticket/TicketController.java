@@ -1,0 +1,40 @@
+package br.com.davidlopes.servicedesk.ticket;
+
+import java.net.URI;
+import java.util.UUID;
+
+import jakarta.validation.Valid;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.davidlopes.servicedesk.identity.AccountPrincipal;
+
+@RestController
+@RequestMapping("/api/v1/tickets")
+class TicketController {
+
+    private final TicketService service;
+
+    TicketController(TicketService service) {
+        this.service = service;
+    }
+
+    @PostMapping(consumes = "application/json")
+    ResponseEntity<TicketResponse> open(@AuthenticationPrincipal AccountPrincipal account,
+            @Valid @RequestBody OpenTicketRequest request) {
+        TicketResponse ticket = service.open(account, request);
+        return ResponseEntity.created(URI.create("/api/v1/tickets/" + ticket.id())).body(ticket);
+    }
+
+    @GetMapping("/{ticketId}")
+    TicketResponse get(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId) {
+        return service.get(account, ticketId);
+    }
+}
