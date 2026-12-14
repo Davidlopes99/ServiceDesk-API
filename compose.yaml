@@ -22,6 +22,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: local
       SERVER_ADDRESS: 0.0.0.0
+      SERVICEDESK_PORT: 8080
       SERVICEDESK_DB_URL: jdbc:postgresql://db:5432/servicedesk
       SERVICEDESK_DB_USER: servicedesk
       SERVICEDESK_DB_PASSWORD: ${SERVICEDESK_DB_PASSWORD:?Defina SERVICEDESK_DB_PASSWORD no arquivo .env}
@@ -33,11 +34,12 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "2", "http://127.0.0.1:8080/actuator/health"]
       interval: 10s
       timeout: 3s
       retries: 6
       start_period: 20s
+    stop_grace_period: 35s
 
 networks:
   servicedesk-network:

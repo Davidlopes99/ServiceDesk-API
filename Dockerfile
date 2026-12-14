@@ -6,7 +6,8 @@ COPY src/main/ src/main/
 RUN chmod +x mvnw && ./mvnw -B -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:21-jre-alpine
-RUN addgroup -S servicedesk && adduser -S -G servicedesk servicedesk
+RUN apk add --no-cache curl \
+    && addgroup -S servicedesk && adduser -S -G servicedesk servicedesk
 WORKDIR /app
 COPY --from=build /build/target/servicedesk-api.jar app.jar
 USER servicedesk

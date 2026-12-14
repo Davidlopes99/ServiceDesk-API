@@ -1,0 +1,60 @@
+name: ServiceDesk backend
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verify migrations, integration tests and exported contract
+        run: |
+          docker info --format '{{.ServerVersion}}'
+          sh ./mvnw -B -ntp clean verify
+          test -s target/servicedesk-api.jar
+      - name: Build Compose image and verify persistent workflow
+        env:
+          COMPOSE_PROJECT_NAME: servicedesk-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          SERVICEDESK_PORT: '18080'
+        run: |
+          set -euo pipefail
+          export SERVICEDESK_DB_PASSWORD="$(openssl rand -hex 24)"
+          export SERVICEDESK_SMOKE_PASSWORD="$(openssl rand -hex 24)"
+          export SERVICEDESK_PROVISION_PASSWORD="$SERVICEDESK_SMOKE_PASSWORD"
+          export SERVICEDESK_PROVISION_EMAIL=smoke-technician@example.invalid
+          export SERVICEDESK_PROVISION_NAME='Smoke Technician'
+          export SERVICEDESK_PROVISION_ROLE=TECHNICIAN
+          trap 'docker compose down --volumes' EXIT
+          docker compose config -q
+          docker compose up --build --wait --wait-timeout 120
+          provision_env=(-e SERVICEDESK_PROVISION_PASSWORD -e SERVICEDESK_PROVISION_EMAIL -e SERVICEDESK_PROVISION_NAME -e SERVICEDESK_PROVISION_ROLE)
+          docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
+          base="http://127.0.0.1:$SERVICEDESK_PORT"
+          ticket="$(python3 docs/scripts/smoke-e8.py --base "$base")"
+          docker compose restart api
+          docker compose up --wait --wait-timeout 120
+          python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
+          docker compose up --force-recreate --wait --wait-timeout 120
+          python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        if: failure()
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/*.xml
+            target/failsafe-reports/*.xml
+          if-no-files-found: ignore
