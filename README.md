@@ -96,6 +96,8 @@ O cadastro via API sempre cria `REQUESTER`.
 | POST `/api/v1/tickets/{ticketId}/assignments` | Técnico autenticado com CSRF assume usando `{}`. Admin com CSRF informa `assigneeId` de uma conta técnica. Retorna 200 após confirmar a mudança para `IN_PROGRESS` e o evento `ASSIGNED`. |
 | POST `/api/v1/tickets/{ticketId}/transitions` | Com sessão e CSRF, o técnico responsável ou admin pode resolver. O solicitante titular ou admin pode encerrar. Retorna o detalhe após confirmar o evento `STATUS_CHANGED`. |
 | GET `/api/v1/tickets/{ticketId}/history` | Histórico autenticado dentro do escopo do chamado, paginado por `page` e `size` e ordenado pelo ID do evento. |
+| POST `/api/v1/tickets/{ticketId}/comments` | Titular, técnico responsável ou admin com sessão e CSRF. Aceita `body` e retorna 201 depois de confirmar o comentário e seu evento. |
+| GET `/api/v1/tickets/{ticketId}/comments` | Consulta autenticada no escopo do chamado, paginada por `page` e `size` em ordem de criação e ID. |
 
 A [migration V2](src/main/resources/db/migration/V2__tickets_and_history.sql) cria `tickets` e `ticket_events`, com as restrições e os índices do [modelo relacional](docs/Modelo-Relacional.md). As categorias continuam vindo da V1. Os [testes unitários](src/test/java/br/com/davidlopes/servicedesk/ticket/TicketOpeningTest.java) cobrem as invariantes de criação. Os [testes de abertura](src/test/java/br/com/davidlopes/servicedesk/TicketOpeningIT.java) conferem a gravação das duas linhas no PostgreSQL e forçam uma falha de evento para verificar o rollback. O [roteiro da E3](docs/Guia-de-Aprendizagem.md#participação-prática-e3) explica a regra e reproduz o fluxo com PowerShell.
 
@@ -104,6 +106,8 @@ Para demonstrar a listagem com quatro sessões independentes e dados fictícios,
 Para reproduzir uma atribuição no JAR, use o [roteiro PowerShell da E5](docs/Guia-de-Aprendizagem.md#roteiro-powershell-da-e5). A [análise de concorrência](docs/Concorrencia-E5.md) mostra como a suíte sincroniza duas transações no PostgreSQL, confirma o vencedor e verifica o rollback.
 
 O [roteiro da E6](docs/Guia-de-Aprendizagem.md#roteiro-powershell-da-e6) percorre o atendimento de `OPEN` até `CLOSED` e consulta os quatro eventos no JAR real. A [documentação do fluxo](docs/Fluxo-E6.md) reúne o contrato, os resultados da disputa e do rollback, e o SQL do histórico.
+
+A [migration V3](src/main/resources/db/migration/V3__comments.sql) acrescenta comentários e a referência composta do histórico ao comentário do próprio chamado. O [roteiro da E7](docs/Guia-de-Aprendizagem.md#roteiro-powershell-da-e7) passa por três comentários e sete eventos. [Integridade, concorrência e SQL observado](docs/Integridade-E7.md)
 
 ## Entenda a inicialização
 

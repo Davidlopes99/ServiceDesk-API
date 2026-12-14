@@ -206,3 +206,26 @@ SELECT id, kind, actor_id, assignee_id, from_status, to_status, created_at
 FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
 '@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$id" --file=-
 ```
+
+## Participação prática E7
+
+Leia a FK composta em `V3__comments.sql`. Em uma branch local, acrescente um caso a `CommentSchemaIT` que tente usar um comentário válido de um chamado como referência de evento em outro. Em seguida consulte os dois históricos para verificar que o erro `23503` não acrescentou evento em nenhum deles. Explique por que a referência simples a `comments.id` aceitaria o par errado. O [estudo da E7](Integridade-E7.md) também oferece um caminho para explicar a versão da raiz, o conflito no commit e a visão de snapshot.
+
+### Roteiro PowerShell da E7
+
+Com PowerShell 7 e PostgreSQL local descartável, faça o build e [provisione dois técnicos fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com o perfil `local`. O roteiro cadastra dois solicitantes e pede as senhas dos técnicos com entrada oculta.
+
+```powershell
+$id = .\docs\scripts\demo-e7.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
+```
+
+Configure `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` para o mesmo banco. A consulta independente confere a versão, os comentários e cada referência do histórico.
+
+```powershell
+@'
+SELECT status, version FROM tickets WHERE id=:'ticket_id';
+SELECT id, author_id, created_at FROM comments WHERE ticket_id=:'ticket_id' ORDER BY created_at,id;
+SELECT id, kind, actor_id, comment_id, created_at
+FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
+'@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$id" --file=-
+```

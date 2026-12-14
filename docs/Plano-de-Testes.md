@@ -48,6 +48,10 @@ Para emitir o SQL capturado, acrescente `'-Dservicedesk.e4.printSql=true'` ao co
 
 O [roteiro de demonstração](Guia-de-Aprendizagem.md#roteiro-powershell-da-e6) foi executado no JAR. Uma conexão JDBC independente confirmou estado, versão e eventos. A falha de gravação foi reproduzida com trigger temporário e a falha otimista, no flush. [Resultados e limitações](Fluxo-E6.md)
 
+## Regressão e validação da E7
+
+`clean verify` aprovou 17 testes unitários e 69 de integração no PostgreSQL 17.12 nativo. T09 validou a migração com dados V2 e as restrições com SQLSTATE. T12 confirmou cada ordem de vitória em duas disputas independentes. O teste de rollback induziu erro no INSERT do evento após a confirmação do INSERT do comentário dentro da transação. As leituras concorrentes confirmaram isolamento de snapshot para comentários e histórico. Acrescente `'-Dservicedesk.e7.printSql=true'` para imprimir SQL com placeholders e o resultado das corridas. [Evidências](Integridade-E7.md)
+
 ## Reproduzir concorrência sem depender do relógio
 
 1. Criar e confirmar fixtures antes de iniciar a corrida. O método de teste não usa transação externa englobando a execução. Configurar pelo menos duas conexões disponíveis no pool.

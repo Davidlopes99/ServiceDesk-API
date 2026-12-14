@@ -16,6 +16,8 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 
 **13/12/2026 · E6 concluída.** Resolução, encerramento, histórico paginado, disputas e rollbacks verificados em 73 testes com PostgreSQL 17.12. O JAR percorreu o fluxo até `CLOSED`. E7, comentários, aguarda aprovação. [Evidências](Fluxo-E6.md)
 
+**13/12/2026 · E7 concluída.** Comentários, integridade referencial, concorrência com encerramento e rollback validados em 86 testes com PostgreSQL 17.12. O JAR chegou a `CLOSED` com três comentários e sete eventos. E8 aguarda aprovação. [Evidências](Integridade-E7.md)
+
 | ID | Classe | Entrega | Arquivos centrais | Aceite |
 | --- | --- | --- | --- | --- |
 | E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |

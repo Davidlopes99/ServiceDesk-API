@@ -24,7 +24,7 @@ Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliz
 | POST `/tickets/{ticketId}/assignments` | Técnico para si ou admin indicando técnico, com sessão e CSRF | `{}` para técnico ou `{assigneeId}` para admin | 200, detalhe atualizado após commit | 400, 401, 403, 404, 409, 415, 500 |
 | POST `/tickets/{ticketId}/transitions` | Responsável ou admin para resolver. Solicitante titular ou admin para encerrar. Sessão e CSRF obrigatórios. | `{targetStatus}` | 200, detalhe após commit | 400, 401, 403, 404, 409, 415, 500 |
 | GET `/tickets/{ticketId}/comments` | Autenticado com visibilidade | `page`, `size` | 200, lista paginada | 400, 401, 404 |
-| POST `/tickets/{ticketId}/comments` | Solicitante titular, responsável ou admin | `{body}` | 201, comentário criado | 400, 401, 403, 404, 409, 415 |
+| POST `/tickets/{ticketId}/comments` | Solicitante titular, técnico responsável ou admin, com sessão e CSRF | `{body}` | 201, comentário após commit | 400, 401, 403, 404, 409, 415, 500 |
 | GET `/tickets/{ticketId}/history` | Autenticado com visibilidade | `page`, `size` | 200, eventos paginados | 400, 401, 404 |
 | GET `/actuator/health` | Público, fora do prefixo | — | 200, `{"status":"UP"}` | 503 indisponível, com estado resumido |
 
@@ -180,6 +180,16 @@ Resposta 409 para as duas atribuições válidas que começaram com a mesma vers
 `POST /api/v1/tickets/{ticketId}/transitions` recebe JSON com um único campo obrigatório, `targetStatus`, com valor `RESOLVED` ou `CLOSED`. Sessão ausente devolve 401 e CSRF inválido devolve 403 antes da validação do corpo. Corpo inválido ou campo desconhecido devolve 400. Com a entrada válida, o chamado ausente ou invisível devolve o mesmo 404. Em chamado visível, a ação proibida devolve 403 antes da verificação do estado. Um comando permitido em estado incompatível devolve 409 `TICKET_STATE_CONFLICT`. Uma atualização que perde a disputa pela versão devolve 409 `TICKET_VERSION_CONFLICT`.
 
 `GET /api/v1/tickets/{ticketId}/history` exige sessão e usa o mesmo escopo do detalhe. A resposta segue `{items,page,size,totalItems,totalPages}` com limites da listagem de chamados. Os eventos pertencem ao chamado consultado e são ordenados por `id` crescente. Cada item contém `id`, `kind`, `createdAt`, `actor`, `fromStatus`, `toStatus` e `assignee`. Contas usam resumos com `id` e `displayName`. Em `CREATED`, `fromStatus` e `assignee` são nulos. Em `STATUS_CHANGED`, `assignee` é nulo. O técnico designado aparece no evento `ASSIGNED`. [Resposta observada no JAR](Fluxo-E6.md#demonstração-no-jar)
+
+### Comentários E7
+
+`POST /api/v1/tickets/{ticketId}/comments` recebe um objeto JSON somente com `body`, texto obrigatório de 1 a 2.000 caracteres Unicode após remover espaços nas bordas. A API rejeita conteúdo vazio, caracteres nulos, valores que não são texto e campos extras. Autor vem da sessão, o caminho determina o chamado e o servidor define ID e data. O comentário é tratado como texto simples. Um cliente futuro deve usar uma operação de inserção de texto no DOM.
+
+O solicitante titular e o administrador podem comentar em `OPEN`, `IN_PROGRESS` e `RESOLVED`. O técnico pode comentar em chamados atribuídos a ele. Na fila aberta sem responsável, pode ler e recebe 403 ao tentar comentar. Chamado invisível ou inexistente devolve 404. Tentativa autorizada em `CLOSED` devolve 409 `TICKET_STATE_CONFLICT`. Se o encerramento vencer uma disputa pela versão, a tentativa concorrente devolve 409 `TICKET_VERSION_CONFLICT`.
+
+O POST retorna 201 com `{id,author,body,createdAt}`, em que `author` tem `id` e `displayName`. O GET retorna `{items,page,size,totalItems,totalPages}` com esses itens, sob a mesma visibilidade do detalhe. A paginação usa os limites da E4 e ordena por `createdAt ASC, id ASC`. Chamados recém-atribuídos são avaliados com os dados da mesma visão transacional da autorização.
+
+O histórico acrescenta o tipo `COMMENT_ADDED` com `commentId`, ator e data. Os campos `fromStatus`, `toStatus` e `assignee` são nulos nesse tipo. Eventos anteriores preservam a forma da resposta e o histórico não duplica o texto do comentário. [Respostas observadas no JAR](Integridade-E7.md#demonstração-no-jar)
 
 ## Fluxo de atendimento
 

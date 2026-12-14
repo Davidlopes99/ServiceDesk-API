@@ -53,7 +53,7 @@ O cadastro normaliza o e-mail e faz um `INSERT ... ON CONFLICT ON CONSTRAINT use
 | Pessimista com bloqueio de linha | Serializa a decisão antes de escrever e evita que os dois comandos avancem simultaneamente. | Pode esperar por locks e exige política de timeout. |
 | Atualização condicional | Um `UPDATE` com predicado de estado e responsável retorna o número de linhas alteradas. | Excelente para uma operação isolada. Para combinar atribuição, encerramento, comentários e histórico, exige manter com cuidado as regras do agregado e o contexto JPA. |
 
-**Escolha proposta:** `@Version` em `Ticket`. Atribuição e transição atualizam a própria linha. Comentários obtêm `OPTIMISTIC_FORCE_INCREMENT` para participar do controle de versão do chamado. Os filhos e o evento vivem na mesma transação. Uma falha otimista pode aparecer no flush ou no commit. O tratamento deve ficar fora da transação que falhou e cobrir os dois momentos. Usar o isolamento padrão `READ COMMITTED`. A resposta só é produzida após concluir a transação. O cliente que recebe 409 pode recarregar e consultar o estado visível. Não há reenvio automático de mutação. O teste de corrida e o teste de comentário versus encerramento são condições de aceitação antes de fixar essa decisão. [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [PostgreSQL e isolamento](https://www.postgresql.org/docs/17/transaction-iso.html)
+**Controle de versão.** `Ticket` usa `@Version`. Atribuição e transição atualizam a própria linha. Comentários obtêm `OPTIMISTIC_FORCE_INCREMENT` para participar do controle de versão do chamado. O comentário e seu evento vivem na mesma transação. A falha otimista pode aparecer no flush ou no commit, e o tratamento MVC atua depois de a transação falhar. As mutações concorrentes usam `READ COMMITTED`. A API envia sucesso após o commit. O cliente que recebe 409 pode consultar o estado visível e decidir se envia uma nova operação. [Jakarta Persistence](https://jakarta.ee/specifications/persistence/) · [PostgreSQL e isolamento](https://www.postgresql.org/docs/17/transaction-iso.html)
 
 ### Atribuição transacional
 
@@ -66,6 +66,12 @@ A transação de escrita opera em `READ_COMMITTED`. O Hibernate controla a vers�
 O serviço aplica a autorização de resolução ou encerramento ao chamado visível antes de chamar `Ticket.resolve` ou `Ticket.close`. A entidade verifica o estado de origem e altera estado e timestamp. O UPDATE versionado é enviado antes do INSERT de `STATUS_CHANGED` e os dois são confirmados juntos. O tratamento pós-transação da E5 também converte os conflitos otimistas da E6.
 
 O histórico valida a visibilidade com um SELECT de existência. Na mesma transação de leitura `REPEATABLE_READ`, a API consulta e, quando necessário, conta eventos do chamado, ordenados pela chave `id`. O índice da V2 alinha o predicado e a ordenação. O serviço busca os resumos de atores e técnicos em lote e devolve DTOs. [SQL observado e limites](Fluxo-E6.md)
+
+### Comentários e integridade do agregado
+
+O serviço verifica a visibilidade e a permissão do autor antes de consultar a invariante de estado. Com o chamado gerenciado pelo JPA, solicita `OPTIMISTIC_FORCE_INCREMENT`. O Hibernate efetua o UPDATE da versão na preparação do commit mesmo sem alteração de campo do chamado. Comentário e evento já enviados no mesmo contexto são revertidos se a versão mudar. Encerrar continua usando o UPDATE versionado da entidade. A disputa foi verificada nas duas ordens. [SQL e resultados da E7](Integridade-E7.md)
+
+Comentários e histórico usam `REPEATABLE_READ` para obter autorização, página, totais e resumos coerentes com o mesmo snapshot. A conta que vê a fila no início de uma consulta pode receber os dados que já eram visíveis naquele instante. Registros confirmados depois, após a atribuição a outro técnico, não entram nessa resposta. Uma nova consulta após perder a visibilidade recebe 404.
 
 ## Listagem de chamados
 

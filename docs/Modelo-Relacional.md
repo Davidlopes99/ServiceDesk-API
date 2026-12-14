@@ -25,7 +25,7 @@ erDiagram
     USERS |o--o{ TICKET_EVENTS : "é designado"
 ```
 
-V2 implementa as FKs com `RESTRICT`, a compatibilidade entre responsabilidade e estado, os domínios de status e prioridade, limites mínimos de texto, ordem temporal e versão não negativa. O check de evento exige os campos próprios de cada formato. `to_status` pode ser nulo na coluna, mas o check da V2 exige valor para os três tipos atualmente aceitos. A V3 acrescentará a referência de comentário e ampliará esse check. A V2 não reinsere categorias.
+V2 implementa as FKs com `RESTRICT`, a compatibilidade entre responsabilidade e estado, os domínios de status e prioridade, limites mínimos de texto, ordem temporal e versão não negativa. O check original de evento exige `to_status` para os três tipos da V2. A V3 acrescenta a referência de comentário e amplia o check com um novo formato. A V2 não reinsere categorias.
 
 ## Tabelas e restrições do MVP
 
@@ -34,12 +34,12 @@ V2 implementa as FKs com `RESTRICT`, a compatibilidade entre responsabilidade e 
 | `users` | `id uuid` PK, `email_normalized varchar(254)`, `display_name varchar(80)`, `password_hash varchar(255)`, `role varchar(16)`, `created_at timestamptz` | Campos obrigatórios. E-mail normalizado único. Papel limitado a `REQUESTER`, `TECHNICIAN`, `ADMIN`. |
 | `categories` | `id uuid` PK, `slug varchar(48)`, `name varchar(80)` | Nome e slug obrigatórios. Slug único. Dados iniciais com IDs estáveis. |
 | `tickets` | `id uuid` PK, `requester_id` FK, `assignee_id` FK opcional, `category_id` FK, `title varchar(120)`, `description varchar(4000)`, `priority varchar(8)`, `status varchar(16)`, `version bigint`, `created_at` e `updated_at timestamptz` | Campos obrigatórios exceto responsável. Checks para enums. `OPEN` exige responsável ausente. Demais estados exigem responsável presente. Versão definida pelo Hibernate. |
-| `comments` | `id uuid` PK, `ticket_id` FK, `author_id` FK, `body varchar(2000)`, `created_at timestamptz` | Campos obrigatórios. Chave única auxiliar `(ticket_id,id)` permite FK composta a partir do histórico, restringindo o comentário ao chamado certo. |
+| `comments` | `id uuid` PK, `ticket_id` FK, `author_id` FK, `body varchar(2000)`, `created_at timestamptz` | Campos obrigatórios e texto com pelo menos um caractere que não seja espaço. Chave única auxiliar `(ticket_id,id)` permite FK composta a partir do histórico, restringindo o comentário ao chamado certo. |
 | `ticket_events` | `id bigint generated always as identity` PK, `ticket_id` FK, `actor_id` FK, `kind varchar(24)`, `from_status`, `to_status`, `assignee_id` FK opcional, `comment_id uuid` opcional, `created_at timestamptz` | Obrigatórios ticket, ator, tipo e data. Check de formato conforme tipo de evento. `comment_id` único quando presente e com FK composta `(ticket_id,comment_id)`. |
 
 IDs UUID são criados pela aplicação. Não há exclusão de contas, categorias ou chamados no MVP. FKs usam `RESTRICT` para proteger referências e preservar a trilha. As categorias do cadastro de referência são semeadas por migration. O seed de demonstração é separado. Os checks de domínio no banco guardam invariantes de uma linha. A regra de que o responsável tem papel técnico depende de outra tabela e fica no serviço. Como papéis são imutáveis pelo MVP, a verificação se mantém válida após a atribuição.
 
-**Formato dos eventos.** `CREATED` contém somente `to_status=OPEN`. `ASSIGNED` contém `OPEN → IN_PROGRESS` e responsável. `STATUS_CHANGED` contém `IN_PROGRESS → RESOLVED` ou `RESOLVED → CLOSED`. `COMMENT_ADDED` contém somente `comment_id`. Além dos campos comuns, cada evento admite apenas os campos ditados pelo formato. Os checks devem testar presença com `IS NOT NULL` onde necessário para que o SQL não aceite `UNKNOWN` como válido. A API só acrescenta eventos. Auditoria inviolável ou proteção contra um operador com acesso ao banco ficam fora do MVP.
+**Formato dos eventos.** `CREATED` contém somente `to_status=OPEN`. `ASSIGNED` contém `OPEN → IN_PROGRESS` e responsável. `STATUS_CHANGED` contém `IN_PROGRESS → RESOLVED` ou `RESOLVED → CLOSED`. `COMMENT_ADDED` contém somente `comment_id` além dos campos comuns. A V3 usa `CHECK ((CASE ...) IS TRUE)` para exigir que o formato seja verdadeiro mesmo quando uma comparação produz `NULL`. O índice único de `comment_id` permite vários eventos antigos sem referência e impede referências duplicadas. A API grava comentário e evento juntos e só acrescenta eventos. [Restrições e testes T09](Integridade-E7.md)
 
 ## Índices e consultas
 
