@@ -96,6 +96,12 @@ class Ticket {
         changeStatus(TicketStatus.RESOLVED, TicketStatus.CLOSED, now);
     }
 
+    void requireOpenForComments() {
+        if (status == TicketStatus.CLOSED) {
+            throw new StateConflict();
+        }
+    }
+
     private void changeStatus(TicketStatus expected, TicketStatus target, Instant now) {
         if (now == null) {
             throw new IllegalArgumentException("O instante da transição é obrigatório.");

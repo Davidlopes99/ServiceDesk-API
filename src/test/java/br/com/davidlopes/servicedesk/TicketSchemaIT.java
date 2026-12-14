@@ -25,7 +25,7 @@ class TicketSchemaIT extends PostgresIntegrationTest {
     @Test
     void upgradesAnExistingV1SchemaWithoutReseedingCategoriesOrChangingAccounts() {
         String schema = "e3_upgrade_" + UUID.randomUUID().toString().replace("-", "");
-        Flyway upgrade = Flyway.configure().dataSource(dataSource).schemas(schema).cleanDisabled(false).load();
+        Flyway upgrade = Flyway.configure().dataSource(dataSource).schemas(schema).target("2").cleanDisabled(false).load();
         try {
             Flyway v1 = Flyway.configure().dataSource(dataSource).schemas(schema).target("1").load();
             assertEquals(1, v1.migrate().migrationsExecuted);

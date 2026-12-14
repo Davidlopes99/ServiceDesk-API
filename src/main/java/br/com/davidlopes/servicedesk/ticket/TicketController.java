@@ -53,6 +53,19 @@ class TicketController {
         return service.history(account, ticketId, pagination);
     }
 
+    @PostMapping(path = "/{ticketId}/comments", consumes = "application/json")
+    ResponseEntity<CommentResponse> addComment(@AuthenticationPrincipal AccountPrincipal account,
+            @PathVariable UUID ticketId, @RequestBody ObjectNode body) {
+        CommentResponse comment = service.addComment(account, ticketId, CreateCommentRequest.from(body));
+        return ResponseEntity.status(201).body(comment);
+    }
+
+    @GetMapping("/{ticketId}/comments")
+    CommentResponse.Page comments(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
+            @Valid @ModelAttribute(binding = false) TicketPageQuery pagination) {
+        return service.comments(account, ticketId, pagination);
+    }
+
     @GetMapping("/{ticketId}")
     TicketResponse get(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId) {
         return service.get(account, ticketId);

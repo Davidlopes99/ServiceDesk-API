@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -27,18 +30,23 @@ class TicketService {
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Direction.DESC, "createdAt", "id");
     private static final Sort HISTORY_ORDER = Sort.by("id");
+    private static final Sort COMMENT_ORDER = Sort.by("createdAt", "id");
 
     private final TicketRepository tickets;
     private final TicketEventRepository events;
+    private final CommentRepository comments;
+    private final EntityManager entityManager;
     private final CategoryService categories;
     private final AccountDirectory accounts;
 
     TicketService(TicketRepository tickets, TicketEventRepository events, CategoryService categories,
-            AccountDirectory accounts) {
+            AccountDirectory accounts, CommentRepository comments, EntityManager entityManager) {
         this.tickets = tickets;
         this.events = events;
         this.categories = categories;
         this.accounts = accounts;
+        this.comments = comments;
+        this.entityManager = entityManager;
     }
 
     @Transactional
@@ -106,14 +114,52 @@ class TicketService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public TicketHistoryResponse history(AccountPrincipal account, UUID id, TicketPageQuery pagination) {
-        if (!tickets.exists(visibleTicketSpec(account, id))) {
-            throw new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND);
-        }
+        requireVisibleTicket(account, id);
         Page<TicketEvent> page = events.findByTicketId(id,
                 PageRequest.of(pagination.page(), pagination.size(), HISTORY_ORDER));
         List<TicketHistoryResponse.Item> items = page.isEmpty() ? List.of() : historyItems(page.getContent());
         return new TicketHistoryResponse(items, page.getNumber(), page.getSize(), page.getTotalElements(),
                 page.getTotalPages());
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public CommentResponse addComment(AccountPrincipal actor, UUID id, CreateCommentRequest request) {
+        Ticket ticket = visibleTicket(actor, id);
+        TicketAccessPolicy.requireCommenter(actor, ticket);
+        try {
+            ticket.requireOpenForComments();
+        } catch (Ticket.StateConflict conflict) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.TICKET_STATE_CONFLICT);
+        }
+        entityManager.lock(ticket, LockModeType.OPTIMISTIC_FORCE_INCREMENT);
+        Comment comment = Comment.create(ticket.id(), actor.id(), request, Instant.now());
+        entityManager.persist(comment);
+        entityManager.flush();
+        events.save(TicketEvent.commentAdded(comment));
+        return CommentResponse.from(comment, accounts.requireSummary(actor.id()));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public CommentResponse.Page comments(AccountPrincipal account, UUID id, TicketPageQuery pagination) {
+        requireVisibleTicket(account, id);
+        Page<Comment> page = comments.findByTicketId(id,
+                PageRequest.of(pagination.page(), pagination.size(), COMMENT_ORDER));
+        List<CommentResponse> items = List.of();
+        if (!page.isEmpty()) {
+            Set<UUID> authorIds = new HashSet<>();
+            page.forEach(comment -> authorIds.add(comment.authorId()));
+            Map<UUID, AccountSummary> summaries = accounts.summaries(authorIds);
+            items = page.stream().map(comment -> CommentResponse.from(comment, summaries.get(comment.authorId())))
+                    .toList();
+        }
+        return new CommentResponse.Page(items, page.getNumber(), page.getSize(), page.getTotalElements(),
+                page.getTotalPages());
+    }
+
+    private void requireVisibleTicket(AccountPrincipal account, UUID id) {
+        if (!tickets.exists(visibleTicketSpec(account, id))) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND);
+        }
     }
 
     private List<TicketHistoryResponse.Item> historyItems(List<TicketEvent> rows) {
@@ -127,7 +173,7 @@ class TicketService {
         Map<UUID, AccountSummary> summaries = accounts.summaries(accountIds);
         return rows.stream().map(row -> new TicketHistoryResponse.Item(row.id(), row.kind(), row.createdAt(),
                 summaries.get(row.actorId()), row.fromStatus(), row.toStatus(),
-                row.assigneeId() == null ? null : summaries.get(row.assigneeId()))).toList();
+                row.assigneeId() == null ? null : summaries.get(row.assigneeId()), row.commentId())).toList();
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

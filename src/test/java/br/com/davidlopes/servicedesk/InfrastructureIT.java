@@ -42,7 +42,7 @@ class InfrastructureIT extends PostgresIntegrationTest {
     void establishesContextAndAppliesMigrationsOnPostgres() {
         assertTrue(entityManagerFactory.isOpen());
         assertTrue(jdbc.queryForObject("SELECT version()", String.class).startsWith("PostgreSQL 17."));
-        assertEquals(List.of("categories", "flyway_schema_history", "ticket_events", "tickets", "users"),
+        assertEquals(List.of("categories", "comments", "flyway_schema_history", "ticket_events", "tickets", "users"),
                 jdbc.queryForList("""
                         SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename
                         """, String.class));
@@ -60,7 +60,7 @@ class InfrastructureIT extends PostgresIntegrationTest {
     @Test
     void aSecondFlywayRunDoesNotReapplyMigrationsOrDuplicateCategories() {
         assertEquals(0, flyway.migrate().migrationsExecuted);
-        assertEquals(List.of("1", "2"), jdbc.queryForList("""
+        assertEquals(List.of("1", "2", "3"), jdbc.queryForList("""
                 SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank
                 """, String.class));
         assertEquals(3L, jdbc.queryForObject("SELECT count(*) FROM categories", Long.class));

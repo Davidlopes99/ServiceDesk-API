@@ -45,6 +45,17 @@ final class TicketAccessPolicy {
         }
     }
 
+    static void requireCommenter(AccountPrincipal actor, Ticket ticket) {
+        boolean allowed = switch (actor.role()) {
+            case REQUESTER -> actor.id().equals(ticket.requesterId());
+            case TECHNICIAN -> actor.id().equals(ticket.assigneeId());
+            case ADMIN -> true;
+        };
+        if (!allowed) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
+        }
+    }
+
     static Specification<Ticket> visibleTo(AccountPrincipal account) {
         return switch (account.role()) {
             case REQUESTER -> (ticket, query, criteria) -> criteria.equal(ticket.get("requesterId"), account.id());

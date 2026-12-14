@@ -41,6 +41,9 @@ class TicketEvent {
     @Column(name = "assignee_id")
     private UUID assigneeId;
 
+    @Column(name = "comment_id")
+    private UUID commentId;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -80,11 +83,22 @@ class TicketEvent {
         return event;
     }
 
+    static TicketEvent commentAdded(Comment comment) {
+        TicketEvent event = new TicketEvent();
+        event.ticketId = comment.ticketId();
+        event.actorId = comment.authorId();
+        event.kind = TicketEventKind.COMMENT_ADDED;
+        event.commentId = comment.id();
+        event.createdAt = comment.createdAt();
+        return event;
+    }
+
     long id() { return id; }
     UUID actorId() { return actorId; }
     TicketEventKind kind() { return kind; }
     TicketStatus fromStatus() { return fromStatus; }
     TicketStatus toStatus() { return toStatus; }
     UUID assigneeId() { return assigneeId; }
+    UUID commentId() { return commentId; }
     Instant createdAt() { return createdAt; }
 }
