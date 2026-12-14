@@ -1,0 +1,14 @@
+spring:
+  config:
+    activate:
+      on-profile: "local & demo-local & !public-demo"
+  datasource:
+    hikari:
+      connection-init-sql: SET search_path TO servicedesk_demo
+  flyway:
+    default-schema: servicedesk_demo
+    schemas: servicedesk_demo
+  jpa:
+    properties:
+      hibernate:
+        default_schema: servicedesk_demo
