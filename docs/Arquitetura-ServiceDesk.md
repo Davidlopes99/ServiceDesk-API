@@ -94,6 +94,10 @@ Conferir atualizações de segurança e patches compatíveis nas próximas etapa
 
 ## Execução, logs e demonstração
 
+Springdoc gera o contrato no perfil local, com os métodos interceptados pelo Spring Security descritos na configuração de OpenAPI. A CI compara o JSON servido com a exportação versionada. Swagger usa a sessão do navegador na mesma origem e o cabeçalho CSRF obtido para a sessão atual.
+
+O perfil `demo-local` adiciona dados fictícios somente no esquema dedicado junto ao perfil `local`. Ele usa os comandos de negócio existentes e pode ser reiniciado sem duplicar a amostra. [Execução E8](Execucao-E8.md)
+
 A configuração da E1 define API e PostgreSQL no projeto Compose `servicedesk-api`. A API espera o healthcheck do banco e então o Flyway aplica as migrations. A porta padrão é `127.0.0.1:8080` e o PostgreSQL usa uma rede e um volume exclusivos, sem publicar porta. V1 carrega somente as três categorias iniciais. O perfil futuro `demo-local` terá contas e chamados fictícios com configuração de senha via ambiente.
 
 A API expõe somente `GET /actuator/health` com estado resumido e sem detalhes. O check de prontidão inclui o banco. Logs registram método, rota sem parâmetros pessoais, status, tempo e ID de requisição. Evitar corpos HTTP, cookies, token CSRF, e-mail, descrição e comentários. Aplicar limites de paginação e tamanho. Antes de deploy público, ocorrem revisão do cadastro, limites contra abuso e conferência de HTTPS da aplicação e TLS verificado do banco.

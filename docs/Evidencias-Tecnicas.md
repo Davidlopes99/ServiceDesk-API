@@ -1,0 +1,14 @@
+# Índice de evidências técnicas
+
+| Competência | Código | Teste ou execução | Explicação |
+| --- | --- | --- | --- |
+| Sessões, CSRF e papéis | [SecurityConfig](../src/main/java/br/com/davidlopes/servicedesk/config/SecurityConfig.java) | [AuthIT](../src/test/java/br/com/davidlopes/servicedesk/AuthIT.java) · [PublicDemoAuthIT](../src/test/java/br/com/davidlopes/servicedesk/PublicDemoAuthIT.java) | [Arquitetura](Arquitetura-ServiceDesk.md) |
+| Isolamento e paginação | [TicketAccessPolicy](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketAccessPolicy.java) · [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) | [TicketListIT](../src/test/java/br/com/davidlopes/servicedesk/TicketListIT.java) | [Consultas E4](Consultas-E4.md) |
+| Atomicidade e rollback | [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) | [TicketOpeningIT](../src/test/java/br/com/davidlopes/servicedesk/TicketOpeningIT.java) · [TicketTransitionIT](../src/test/java/br/com/davidlopes/servicedesk/TicketTransitionIT.java) | [Fluxo E6](Fluxo-E6.md) |
+| Concorrência na atribuição | [Ticket](../src/main/java/br/com/davidlopes/servicedesk/ticket/Ticket.java) | [TicketAssignmentIT](../src/test/java/br/com/davidlopes/servicedesk/TicketAssignmentIT.java) | [Concorrência E5](Concorrencia-E5.md) |
+| Concorrência nas transições | [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) | [TicketTransitionIT](../src/test/java/br/com/davidlopes/servicedesk/TicketTransitionIT.java) | [Fluxo E6](Fluxo-E6.md) |
+| Encerramento concorrente com comentário | [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) | [TicketCommentIT](../src/test/java/br/com/davidlopes/servicedesk/TicketCommentIT.java) | [Integridade E7](Integridade-E7.md) |
+| Integridade referencial | [Migration V3](../src/main/resources/db/migration/V3__comments.sql) | [CommentSchemaIT](../src/test/java/br/com/davidlopes/servicedesk/CommentSchemaIT.java) | [Modelo relacional](Modelo-Relacional.md) |
+| Execução reproduzível | [Dockerfile](../Dockerfile) · [Workflow](../.github/workflows/ci.yml) | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) · [DemoSeedIT](../src/test/java/br/com/davidlopes/servicedesk/DemoSeedIT.java) · [smoke-e8.py](scripts/smoke-e8.py) | [Execução E8](Execucao-E8.md) |
+
+Os documentos por etapa preservam os resultados observados nas execuções originais. A [revisão E8](Revisao-E8.md) registra a nova regressão e suas limitações.

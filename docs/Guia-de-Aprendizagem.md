@@ -149,7 +149,7 @@ Siga `TicketController.list` até `TicketService.list`. O principal vem da sess�
 
 ### Roteiro PowerShell da E4
 
-Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [provisione um técnico e um administrador fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto:
+Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [provisione um técnico e um administrador fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto:
 
 ```powershell
 .\docs\scripts\demo-e4.ps1 -Origin http://127.0.0.1:8080 -ShowSample
@@ -163,7 +163,7 @@ Em uma branch local, leia `Ticket.assign` e escreva um teste que atribua um cham
 
 ### Roteiro PowerShell da E5
 
-Com PowerShell 7, configure um PostgreSQL local descartável. [Provisione duas contas técnicas e uma administrativa](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e rode da raiz do projeto:
+Com PowerShell 7, configure um PostgreSQL local descartável. [Provisione duas contas técnicas e uma administrativa](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e rode da raiz do projeto:
 
 ```powershell
 $id = .\docs\scripts\demo-e5.ps1 -Origin http://127.0.0.1:8080
@@ -191,7 +191,7 @@ Leia `Ticket.close` e localize a invariante de origem `RESOLVED`. Em uma branch 
 
 ### Roteiro PowerShell da E6
 
-No PowerShell 7, configure um PostgreSQL local descartável, faça o build e [provisione um técnico e um admin fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto. O script cadastra o solicitante e pede as senhas dos dois perfis com entrada oculta.
+No PowerShell 7, configure um PostgreSQL local descartável, faça o build e [provisione um técnico e um admin fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto. O script cadastra o solicitante e pede as senhas dos dois perfis com entrada oculta.
 
 ```powershell
 $id = .\docs\scripts\demo-e6.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
@@ -213,7 +213,7 @@ Leia a FK composta em `V3__comments.sql`. Em uma branch local, acrescente um cas
 
 ### Roteiro PowerShell da E7
 
-Com PowerShell 7 e PostgreSQL local descartável, faça o build e [provisione dois técnicos fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com o perfil `local`. O roteiro cadastra dois solicitantes e pede as senhas dos técnicos com entrada oculta.
+Com PowerShell 7 e PostgreSQL local descartável, faça o build e [provisione dois técnicos fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com o perfil `local`. O roteiro cadastra dois solicitantes e pede as senhas dos técnicos com entrada oculta.
 
 ```powershell
 $id = .\docs\scripts\demo-e7.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
@@ -229,3 +229,16 @@ SELECT id, kind, actor_id, comment_id, created_at
 FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
 '@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$id" --file=-
 ```
+
+## Entrevista E8
+
+| Pergunta | Código para explicar | Exercício |
+| --- | --- | --- |
+| Por que identity, ticket e category são módulos de um monólito? | [Arquitetura](Arquitetura-ServiceDesk.md) | Desenhe as dependências e indique onde uma transação começa. |
+| Como Spring Security, a sessão e o CSRF chegam até o controller? | [SecurityConfig](../src/main/java/br/com/davidlopes/servicedesk/config/SecurityConfig.java) | Use o Swagger para renovar o token após login e confira 401 depois de logout. |
+| Onde JPA termina e onde PostgreSQL decide o conflito? | [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) · [TicketAssignmentIT](../src/test/java/br/com/davidlopes/servicedesk/TicketAssignmentIT.java) | Reproduza um 200 e um 409. Localize `WHERE id=? AND version=?` no SQL. |
+| Por que Flyway e Testcontainers usam o mesmo tipo de banco do runtime? | [Migrations](../src/main/resources/db/migration/) · [PostgresIntegrationTest](../src/test/java/br/com/davidlopes/servicedesk/PostgresIntegrationTest.java) | Explique como o teste simula upgrade V2 → V3 e por que precisa das constraints reais. |
+| O que o Dockerfile, o healthcheck e a CI verificam? | [Dockerfile](../Dockerfile) · [Workflow](../.github/workflows/ci.yml) | Aponte as etapas que validam processo, banco, volume e regressão e quais ainda aguardam Docker. |
+| Como o OpenAPI exportado acompanha a implementação? | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) | Altere em uma branch uma descrição OpenAPI, observe a comparação falhar, regenere e revise o diff. |
+
+**Demonstração curta.** Mostre a fila, assuma o chamado e percorra comentário, resolução, encerramento e histórico com os perfis corretos. Mostre depois a saída do teste concorrente, separando o HTTP 409 do rollback no banco. [Roteiro e testes](Execucao-E8.md)

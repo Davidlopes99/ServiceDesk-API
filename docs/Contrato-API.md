@@ -2,6 +2,8 @@
 
 ## Convenções
 
+O [contrato OpenAPI exportado](openapi.json) é gerado pelo Springdoc na aplicação em execução. Use o [roteiro de Swagger](Execucao-E8.md#swagger-no-navegador) para reproduzir sessão e CSRF. A API rejeita chaves JSON duplicadas e documentos concatenados.
+
 Prefixo `/api/v1`. JSON UTF-8, com exceção do formulário de login e das respostas sem corpo. Identificadores de recurso são UUID. Datas usam ISO 8601 em UTC. JSON malformado, UUID inválido, parâmetros desconhecidos no esquema de escrita e validação de entrada devolvem 400. Mídia de requisição incompatível devolve 415. Usar DTOs com campos permitidos e recusar campos extras em mutações. Dinâmica de sessão e CSRF seguem a [arquitetura](Arquitetura-ServiceDesk.md).
 
 Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamado ausente ou fora do escopo retorna 404 com mensagem igual. Sessão ausente ou login incorreto retorna 401. Em endpoints autenticados sem sessão, a autenticação tem precedência no contrato. Em login ou cadastro, CSRF incorreto retorna 403 mesmo sem sessão autenticada. Regras de negócio incompatíveis com a situação atual retornam 409. Em escritas autenticadas, usar token CSRF válido antes de testar autorização por recurso.

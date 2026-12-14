@@ -63,3 +63,5 @@ Na E4, a listagem reaproveita os índices da V2. O PostgreSQL pode escolher estr
 3. `V3__comments.sql` cria comentários, índice e FK do evento com seu formato. Uma migration aplicada segue imutável. As evoluções ganham arquivos novos.
 
 Flyway controla a evolução em PostgreSQL. Hibernate valida o esquema com `ddl-auto=validate`. Testar a partir de banco vazio. O PostgreSQL fica em `READ COMMITTED`. Chamado, comentário e evento são escritos na mesma transação JPA. `tickets.version` detecta mutações concorrentes. Uma falha desfaz todas as escritas desse comando, inclusive eventos que já haviam sido enviados ao banco antes do commit. [Isolamento no PostgreSQL](https://www.postgresql.org/docs/17/transaction-iso.html) · [Inicialização com Flyway](https://docs.spring.io/spring-boot/how-to/data-initialization.html) · [Concorrência na arquitetura](Arquitetura-ServiceDesk.md)
+
+O perfil `demo-local` aplica as mesmas migrations ao esquema `servicedesk_demo` e gera dados fictícios pelos serviços de negócio. A E8 preserva V1, V2 e V3. [Execução isolada da demo](Execucao-E8.md#demo-local)
