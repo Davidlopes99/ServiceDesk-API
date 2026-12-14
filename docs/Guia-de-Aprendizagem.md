@@ -180,3 +180,29 @@ FROM ticket_events WHERE ticket_id = :'ticket_id' ORDER BY id;
 ```
 
 A corrida determinística usa a suíte `TicketAssignmentIT`, com o banco nativo descrito no README. O roteiro do JAR demonstra o fluxo sequencial e o efeito da atribuição sobre a visibilidade.
+
+## Participação prática E6
+
+Leia `Ticket.close` e localize a invariante de origem `RESOLVED`. Em uma branch local, acrescente a `TicketTransitionTest` um teste que tente fechar um chamado `OPEN`, depois comprove que ele ainda pode ser atribuído, resolvido e fechado na ordem válida. Antes de executar, explique por que o primeiro comando falha e por que o timestamp continua intacto nessa tentativa. Depois preveja as respostas para um solicitante titular que tenta resolver e que tenta encerrar um chamado `IN_PROGRESS`. Verifique a diferença no controller ou na suíte HTTP. [Máquina de estados e evidências](Fluxo-E6.md)
+
+```powershell
+.\mvnw.cmd '-Dtest=TicketTransitionTest' test
+```
+
+### Roteiro PowerShell da E6
+
+No PowerShell 7, configure um PostgreSQL local descartável, faça o build e [provisione um técnico e um admin fictícios](../README.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto. O script cadastra o solicitante e pede as senhas dos dois perfis com entrada oculta.
+
+```powershell
+$id = .\docs\scripts\demo-e6.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
+```
+
+No mesmo banco, a consulta abaixo permite conferir o estado `CLOSED`, a versão 3 e a sequência de eventos em outra conexão. Configure `PGHOST`, `PGPORT`, `PGDATABASE` e `PGUSER` no terminal.
+
+```powershell
+@'
+SELECT status, assignee_id, version, updated_at FROM tickets WHERE id=:'ticket_id';
+SELECT id, kind, actor_id, assignee_id, from_status, to_status, created_at
+FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
+'@ | psql -X -W --set=ON_ERROR_STOP=1 --set="ticket_id=$id" --file=-
+```

@@ -8,7 +8,7 @@ Papel ou ação proibida em recurso visível retorna 403. Acesso direto a chamad
 
 ## Endpoints previstos
 
-Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. A E4 disponibiliza a listagem paginada no mesmo escopo. A E5 disponibiliza a primeira atribuição de um chamado aberto. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
+Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliza consulta de categorias, abertura por POST e consulta individual dentro do escopo de visibilidade. A E4 disponibiliza a listagem paginada no mesmo escopo. A E5 disponibiliza a primeira atribuição de um chamado aberto. A E6 disponibiliza resolução, encerramento e consulta do histórico. Para o login, informe somente `email` e `password` no corpo de formulário. Credenciais na query string, campos extra e campos repetidos são rejeitados. Respostas de login e logout bem-sucedidos têm corpo vazio. Um erro de cadastro por e-mail duplicado usa `EMAIL_UNAVAILABLE`. Um erro de token CSRF usa `INVALID_CSRF_TOKEN`.
 
 | Método e caminho | Acesso | Entrada | Sucesso | Erros esperados |
 | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliz
 | GET `/tickets` | Autenticado | `page`, `size`, `q`, `status`, `priority`, `categoryId` opcionais | 200, lista paginada dentro do escopo | 400, 401 |
 | GET `/tickets/{ticketId}` | Autenticado com visibilidade | — | 200, detalhe | 400, 401, 404 |
 | POST `/tickets/{ticketId}/assignments` | Técnico para si ou admin indicando técnico, com sessão e CSRF | `{}` para técnico ou `{assigneeId}` para admin | 200, detalhe atualizado após commit | 400, 401, 403, 404, 409, 415, 500 |
-| POST `/tickets/{ticketId}/transitions` | Responsável ou admin para resolver. Solicitante titular ou admin para encerrar. | `{targetStatus}` | 200, detalhe atualizado | 400, 401, 403, 404, 409, 415 |
+| POST `/tickets/{ticketId}/transitions` | Responsável ou admin para resolver. Solicitante titular ou admin para encerrar. Sessão e CSRF obrigatórios. | `{targetStatus}` | 200, detalhe após commit | 400, 401, 403, 404, 409, 415, 500 |
 | GET `/tickets/{ticketId}/comments` | Autenticado com visibilidade | `page`, `size` | 200, lista paginada | 400, 401, 404 |
 | POST `/tickets/{ticketId}/comments` | Solicitante titular, responsável ou admin | `{body}` | 201, comentário criado | 400, 401, 403, 404, 409, 415 |
 | GET `/tickets/{ticketId}/history` | Autenticado com visibilidade | `page`, `size` | 200, eventos paginados | 400, 401, 404 |
@@ -174,6 +174,12 @@ Resposta 409 para as duas atribuições válidas que começaram com a mesma vers
 ```
 
 `TICKET_STATE_CONFLICT` diferencia conflito de regra no estado já conhecido. `EMAIL_UNAVAILABLE` identifica a colisão de cadastro, com mensagem curta. Essa resposta informa indisponibilidade do e-mail e deve ser reavaliada antes de habilitar cadastro público. Erros omitem SQL, stack traces, campos rejeitados com valores sensíveis e identidade do outro técnico. [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html)
+
+### Transições e histórico E6
+
+`POST /api/v1/tickets/{ticketId}/transitions` recebe JSON com um único campo obrigatório, `targetStatus`, com valor `RESOLVED` ou `CLOSED`. Sessão ausente devolve 401 e CSRF inválido devolve 403 antes da validação do corpo. Corpo inválido ou campo desconhecido devolve 400. Com a entrada válida, o chamado ausente ou invisível devolve o mesmo 404. Em chamado visível, a ação proibida devolve 403 antes da verificação do estado. Um comando permitido em estado incompatível devolve 409 `TICKET_STATE_CONFLICT`. Uma atualização que perde a disputa pela versão devolve 409 `TICKET_VERSION_CONFLICT`.
+
+`GET /api/v1/tickets/{ticketId}/history` exige sessão e usa o mesmo escopo do detalhe. A resposta segue `{items,page,size,totalItems,totalPages}` com limites da listagem de chamados. Os eventos pertencem ao chamado consultado e são ordenados por `id` crescente. Cada item contém `id`, `kind`, `createdAt`, `actor`, `fromStatus`, `toStatus` e `assignee`. Contas usam resumos com `id` e `displayName`. Em `CREATED`, `fromStatus` e `assignee` são nulos. Em `STATUS_CHANGED`, `assignee` é nulo. O técnico designado aparece no evento `ASSIGNED`. [Resposta observada no JAR](Fluxo-E6.md#demonstração-no-jar)
 
 ## Fluxo de atendimento
 

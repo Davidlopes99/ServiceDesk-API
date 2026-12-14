@@ -61,6 +61,12 @@ O controller recebe o principal da sessão e o DTO. O serviço consulta o chamad
 
 A transação de escrita opera em `READ_COMMITTED`. O Hibernate controla a versão e faz flush do UPDATE antes de inserir o evento. A transação confirma as duas gravações em conjunto. O tratamento MVC roda após o retorno ou a falha do proxy transacional e reconhece conflitos otimistas como 409, inclusive quando a exceção vem encapsulada. Erros inesperados continuam 500. [SQL, isolamento e roteiro de validação](Concorrencia-E5.md)
 
+### Transições e histórico operacional
+
+O serviço aplica a autorização de resolução ou encerramento ao chamado visível antes de chamar `Ticket.resolve` ou `Ticket.close`. A entidade verifica o estado de origem e altera estado e timestamp. O UPDATE versionado é enviado antes do INSERT de `STATUS_CHANGED` e os dois são confirmados juntos. O tratamento pós-transação da E5 também converte os conflitos otimistas da E6.
+
+O histórico valida a visibilidade com um SELECT de existência. Na mesma transação de leitura `REPEATABLE_READ`, a API consulta e, quando necessário, conta eventos do chamado, ordenados pela chave `id`. O índice da V2 alinha o predicado e a ordenação. O serviço busca os resumos de atores e técnicos em lote e devolve DTOs. [SQL observado e limites](Fluxo-E6.md)
+
 ## Listagem de chamados
 
 O Spring Security resolve o principal da sessão antes da chamada ao controller. O controller valida os parâmetros tipados e entrega o principal e os filtros ao serviço. O serviço compõe `TicketAccessPolicy.visibleTo(account)`, também usado pelo detalhe, com a `Specification` de filtros. As duas condições chegam ao PostgreSQL na consulta da página e na contagem, quando necessária.

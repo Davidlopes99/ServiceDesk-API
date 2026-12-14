@@ -14,6 +14,8 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 
 **13/12/2026 · E5 concluída.** Atribuição, corrida com `@Version`, mudança de visibilidade e rollback validados com 58 testes no PostgreSQL 17.12. E6, resolução, fechamento e histórico, aguarda aprovação. [Evidências](Concorrencia-E5.md)
 
+**13/12/2026 · E6 concluída.** Resolução, encerramento, histórico paginado, disputas e rollbacks verificados em 73 testes com PostgreSQL 17.12. O JAR percorreu o fluxo até `CLOSED`. E7, comentários, aguarda aprovação. [Evidências](Fluxo-E6.md)
+
 | ID | Classe | Entrega | Arquivos centrais | Aceite |
 | --- | --- | --- | --- | --- |
 | E1 | Essencial | Esqueleto Maven, PostgreSQL, health e Compose | `pom.xml`, `mvnw*`, `.mvn/`, `Dockerfile`, `compose.yaml`, `application.yml`, `V1__identity_and_categories.sql` | Java 21 compila. V1 cria identidade e categorias e insere as categorias padrão em banco vazio. Health 200. Imagens, volume e porta são isolados dos outros projetos. |
@@ -21,7 +23,7 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 | E3 | Essencial | Categorias, criação e detalhe de chamado | `category/`, `ticket/Ticket.java`, `TicketService.java`, `TicketController.java`, `V2__tickets_and_history.sql` | T01 e T02 passam. Evento de criação e chamado são confirmados juntos. |
 | E4 | Essencial | Política de acesso, fila, busca e paginação | `ticket/TicketAccessPolicy.java`, `TicketRepository.java`, DTOs | T04 e T10 passam nas consultas implementadas. A leitura de dados usa o filtro da conta antes da contagem. |
 | E5 | Essencial | Atribuição com controle de versão | `ticket/Ticket.java`, `TicketService.java`, `shared/web/`, `TicketAssignmentIT.java` | T06 e T07 validados. Há um exercício para David reproduzir e explicar a condição de corrida. |
-| E6 | Essencial | Resolução e fechamento, histórico paginado e rollback | Serviço de transição, repositório e controller de histórico, `TicketTransitionIT.java` | T05 na parte de transições e T08 passam. David implementa a regra de fechamento e verifica o evento e a reversão. |
+| E6 | Essencial | Resolução e fechamento, histórico paginado e rollback | `TicketService.java`, `TicketEventRepository.java`, `TicketController.java`, `TicketTransitionIT.java` | T05 para transições e T08 verificados. Exercício local de domínio disponível para David. |
 | E7 | Essencial | Comentários e integridade do agregado | `ticket/Comment.java`, `V3__comments.sql`, controllers e repositórios, `TicketCommentIT.java` | T04, T05, T09 e T12 passam incluindo concorrência com fechamento. |
 | E8 | Essencial | OpenAPI, dados fictícios, logs, CI e documentação de execução | `config/OpenApiConfig.java`, `demo/`, `README.md`, `.github/workflows/ci.yml` | Rodar T11 e T13. Ter README com arquitetura, roteiro dos três perfis, limites e instruções para repetir os testes. Exportar o contrato OpenAPI a partir da mesma aplicação, para leitura sem executar a demo. Revisar dados, segredos e licença antes da eventual publicação. |
 | M1 | Melhoria | Interface simples na mesma origem e vídeo | `static/` ou módulo visual pequeno, documentação | Demonstra abrir, assumir, comentar, resolver e encerrar. Funciona com teclado e identifica dados de demonstração. |

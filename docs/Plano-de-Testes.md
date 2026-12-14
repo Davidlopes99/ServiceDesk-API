@@ -42,6 +42,12 @@ Para emitir o SQL capturado, acrescente `'-Dservicedesk.e4.printSql=true'` ao co
 
 `mvnw.cmd -B clean verify` passou no Windows com Java 21 e PostgreSQL 17.12 nativo. Foram 9 testes unitários e 49 de integração, incluindo os 44 anteriores e sem testes ignorados. Os novos casos agrupam autorização, entrada, CSRF, visibilidade, persistência e rollback. `TicketAssignmentIT` executa o T07 cinco vezes, cada uma com sua própria fixture. Acrescente `'-Dservicedesk.e5.printSql=true'` ao comando para exibir o SQL com placeholders e a confirmação das corridas. [Evidências da E5](Concorrencia-E5.md)
 
+## Regressão e validação da E6
+
+`clean verify` aprovou 14 testes unitários e 59 de integração no Windows com Java 21 e PostgreSQL 17.12 nativo. Os 58 testes anteriores passaram e 15 execuções foram acrescentadas. `TicketTransitionTest` cobre as invariantes e a preservação da entidade. `TicketTransitionIT` cobre os papéis, os códigos HTTP, o histórico paginado, timestamps iguais ou fora da ordem, isolamento, duas corridas por tipo de transição e um rollback real por tipo de transição. Acrescente `'-Dservicedesk.e6.printSql=true'` ao comando para exibir SQL e os resultados resumidos de concorrência e rollback.
+
+O [roteiro de demonstração](Guia-de-Aprendizagem.md#roteiro-powershell-da-e6) foi executado no JAR. Uma conexão JDBC independente confirmou estado, versão e eventos. A falha de gravação foi reproduzida com trigger temporário e a falha otimista, no flush. [Resultados e limitações](Fluxo-E6.md)
+
 ## Reproduzir concorrência sem depender do relógio
 
 1. Criar e confirmar fixtures antes de iniciar a corrida. O método de teste não usa transação externa englobando a execução. Configurar pelo menos duas conexões disponíveis no pool.

@@ -82,3 +82,10 @@ David definiu as invariantes, solicitou a conclusão orientada e os critérios d
 - A primeira compilação mostrou que o repositório de contas é restrito e exigiu uma projeção própria de ID, nome e papel. Na primeira rodada HTTP, a configuração de rejeição de `null` no record também rejeitou `{}`. A validação explícita da forma do objeto separou o campo omitido do `null` enviado.
 - PostgreSQL 17.12 nativo aprovou 58 testes, incluindo cinco disputas sincronizadas que confirmaram um 200 e um 409 cada. O teste com falha do evento comprovou a reversão da versão e do responsável. O JAR passou pelo fluxo com quatro sessões, e o evento foi confirmado por JDBC independente. [Resultados e SQL](Concorrencia-E5.md)
 - Compose passou em `config -q`. O daemon Windows, a subida dos containers e Testcontainers continuam pendentes. O Git segue local. E6 permanece no backlog.
+
+## 13/12/2026 · Etapa 4G, resolução, encerramento e histórico
+
+- David aprovou a E6 e definiu escopo, estados, permissões e critérios de validação. Codex implementou código, testes, documentação e roteiro e executou as verificações. O [exercício individual](Guia-de-Aprendizagem.md#participação-prática-e6) está disponível.
+- A API usa operações explícitas de transição, UPDATE versionado e evento `STATUS_CHANGED` na mesma transação. O histórico usa visibilidade compartilhada, ordem por ID, paginação no banco e resumos em lote. As migrations V1 e V2 e os testes anteriores foram preservados.
+- O PostgreSQL 17.12 nativo aprovou 73 testes. Quatro corridas produziram um 200 e um 409 cada. Os testes com rejeição de evento após UPDATE comprovaram a reversão da resolução e do encerramento. O JAR completou o fluxo até `CLOSED`, com quatro eventos e versão 3 confirmados em outra conexão. [Evidências e SQL](Fluxo-E6.md)
+- O conflito otimista ocorreu no flush. Não houve reprodução direta de conflito otimista no commit. Compose passou na validação de configuração e a ausência do daemon manteve containers e Testcontainers pendentes. Alterações locais. E7 permanece no backlog.
