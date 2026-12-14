@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,7 @@ class TicketController {
 
     @GetMapping("/{ticketId}/history")
     TicketHistoryResponse history(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
-            @Valid @ModelAttribute(binding = false) TicketPageQuery pagination) {
+            @Valid @ParameterObject @ModelAttribute(binding = false) TicketPageQuery pagination) {
         return service.history(account, ticketId, pagination);
     }
 
@@ -62,7 +63,7 @@ class TicketController {
 
     @GetMapping("/{ticketId}/comments")
     CommentResponse.Page comments(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
-            @Valid @ModelAttribute(binding = false) TicketPageQuery pagination) {
+            @Valid @ParameterObject @ModelAttribute(binding = false) TicketPageQuery pagination) {
         return service.comments(account, ticketId, pagination);
     }
 
@@ -73,7 +74,7 @@ class TicketController {
 
     @GetMapping
     TicketPageResponse list(@AuthenticationPrincipal AccountPrincipal account,
-            @Valid @ModelAttribute(binding = false) TicketListQuery filters) {
+            @Valid @ParameterObject @ModelAttribute(binding = false) TicketListQuery filters) {
         return service.list(account, filters);
     }
 }

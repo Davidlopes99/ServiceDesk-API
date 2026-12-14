@@ -1,6 +1,7 @@
 package br.com.davidlopes.servicedesk.identity;
 
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Parameter;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -36,7 +37,7 @@ class AuthController {
     }
 
     @GetMapping("/csrf")
-    ResponseEntity<CsrfResponse> csrf(CsrfToken token) {
+    ResponseEntity<CsrfResponse> csrf(@Parameter(hidden = true) CsrfToken token) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new CsrfResponse(token.getHeaderName(), token.getToken()));
     }

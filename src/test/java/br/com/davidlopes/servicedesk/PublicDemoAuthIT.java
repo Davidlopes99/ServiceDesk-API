@@ -53,4 +53,15 @@ class PublicDemoAuthIT extends PostgresIntegrationTest {
             }
         }
     }
+
+    @Test
+    void documentationIsUnavailableEvenWhenLocalIsAlsoSelected() throws Exception {
+        try (var browser = new AuthHttpClient(port, mapper)) {
+            for (String route : java.util.List.of("/v3/api-docs", "/v3/api-docs.yaml",
+                    "/v3/api-docs/swagger-config", "/swagger-ui.html", "/swagger-ui/index.html",
+                    "/webjars/swagger-ui/5.36.0/index.html")) {
+                assertEquals(404, browser.get(route).statusCode(), route);
+            }
+        }
+    }
 }

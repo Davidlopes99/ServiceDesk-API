@@ -2,6 +2,7 @@ package br.com.davidlopes.servicedesk.shared.web;
 
 import java.util.Comparator;
 import java.util.List;
+import java.sql.SQLException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.persistence.OptimisticLockException;
@@ -40,6 +41,8 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception error, HttpServletRequest request) {
+        Throwable root = error;
+        String sqlState = "-";
         // The transaction proxy has already unwound. Commit can wrap the ORM failure.
         for (Throwable cause = error; cause != null; cause = cause.getCause()) {
             if (cause instanceof OptimisticLockingFailureException || cause instanceof OptimisticLockException
@@ -47,9 +50,13 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                 return response(problems.body(request, ApiProblems.Kind.TICKET_VERSION_CONFLICT, List.of()),
                         new HttpHeaders());
             }
+            root = cause;
+            if (cause instanceof SQLException databaseError) {
+                sqlState = databaseError.getSQLState();
+            }
         }
-        LOG.error("Request {} failed ({})", request.getAttribute(RequestIdFilter.ATTRIBUTE),
-                error.getClass().getSimpleName());
+        LOG.error("requestId={} failure={} cause={} sqlState={}", request.getAttribute(RequestIdFilter.ATTRIBUTE),
+                error.getClass().getSimpleName(), root.getClass().getSimpleName(), sqlState);
         return response(problems.body(request, ApiProblems.Kind.INTERNAL_ERROR, List.of()), new HttpHeaders());
     }
 

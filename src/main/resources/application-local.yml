@@ -2,6 +2,9 @@ spring:
   config:
     activate:
       on-profile: "local & !public-demo"
+  web:
+    resources:
+      add-mappings: true
 
 server:
   servlet:
@@ -12,3 +15,13 @@ server:
 servicedesk:
   registration:
     enabled: true
+
+springdoc:
+  paths-to-match: /api/v1/**
+  writer-with-order-by-keys: true
+  override-with-generic-response: false
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    persist-authorization: false

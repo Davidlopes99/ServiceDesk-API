@@ -1,9 +1,15 @@
 spring:
   application:
     name: servicedesk-api
+  web:
+    resources:
+      add-mappings: false
   jackson:
     deserialization:
       fail-on-unknown-properties: true
+      fail-on-trailing-tokens: true
+    read:
+      strict-duplicate-detection: true
     datatype:
       enum:
         fail-on-numbers-for-enums: true
@@ -11,6 +17,9 @@ spring:
     url: ${SERVICEDESK_DB_URL}
     username: ${SERVICEDESK_DB_USER}
     password: ${SERVICEDESK_DB_PASSWORD}
+    hikari:
+      connection-timeout: 3000
+      validation-timeout: 2000
   flyway:
     clean-disabled: true
   jpa:
@@ -33,6 +42,16 @@ server:
 servicedesk:
   registration:
     enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: "OFF"
 
 management:
   endpoints:
