@@ -41,6 +41,18 @@ class TicketController {
         return service.assign(account, ticketId, AssignTicketRequest.from(body));
     }
 
+    @PostMapping(path = "/{ticketId}/transitions", consumes = "application/json")
+    TicketResponse transition(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
+            @Valid @RequestBody TransitionTicketRequest request) {
+        return service.transition(account, ticketId, request.targetStatus());
+    }
+
+    @GetMapping("/{ticketId}/history")
+    TicketHistoryResponse history(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId,
+            @Valid @ModelAttribute(binding = false) TicketPageQuery pagination) {
+        return service.history(account, ticketId, pagination);
+    }
+
     @GetMapping("/{ticketId}")
     TicketResponse get(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId) {
         return service.get(account, ticketId);

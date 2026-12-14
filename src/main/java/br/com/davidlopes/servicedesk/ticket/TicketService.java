@@ -26,6 +26,7 @@ import br.com.davidlopes.servicedesk.shared.web.ApiProblems;
 class TicketService {
 
     private static final Sort LIST_ORDER = Sort.by(Sort.Direction.DESC, "createdAt", "id");
+    private static final Sort HISTORY_ORDER = Sort.by("id");
 
     private final TicketRepository tickets;
     private final TicketEventRepository events;
@@ -75,9 +76,58 @@ class TicketService {
     }
 
     private Ticket visibleTicket(AccountPrincipal account, UUID id) {
-        Specification<Ticket> byId = (ticket, query, criteria) -> criteria.equal(ticket.get("id"), id);
-        return tickets.findOne(byId.and(TicketAccessPolicy.visibleTo(account)))
+        return tickets.findOne(visibleTicketSpec(account, id))
                 .orElseThrow(() -> new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND));
+    }
+
+    private Specification<Ticket> visibleTicketSpec(AccountPrincipal account, UUID id) {
+        Specification<Ticket> byId = (ticket, query, criteria) -> criteria.equal(ticket.get("id"), id);
+        return byId.and(TicketAccessPolicy.visibleTo(account));
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public TicketResponse transition(AccountPrincipal actor, UUID id, TransitionTicketRequest.TargetStatus target) {
+        Ticket ticket = visibleTicket(actor, id);
+        TicketAccessPolicy.requireTransition(actor, ticket, target);
+        TicketStatus previous = ticket.status();
+        Instant now = Instant.now();
+        try {
+            switch (target) {
+                case RESOLVED -> ticket.resolve(now);
+                case CLOSED -> ticket.close(now);
+            }
+        } catch (Ticket.StateConflict conflict) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.TICKET_STATE_CONFLICT);
+        }
+        tickets.flush();
+        events.save(TicketEvent.statusChanged(ticket, actor.id(), previous));
+        return detail(ticket, categories.require(ticket.categoryId()));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TicketHistoryResponse history(AccountPrincipal account, UUID id, TicketPageQuery pagination) {
+        if (!tickets.exists(visibleTicketSpec(account, id))) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.NOT_FOUND);
+        }
+        Page<TicketEvent> page = events.findByTicketId(id,
+                PageRequest.of(pagination.page(), pagination.size(), HISTORY_ORDER));
+        List<TicketHistoryResponse.Item> items = page.isEmpty() ? List.of() : historyItems(page.getContent());
+        return new TicketHistoryResponse(items, page.getNumber(), page.getSize(), page.getTotalElements(),
+                page.getTotalPages());
+    }
+
+    private List<TicketHistoryResponse.Item> historyItems(List<TicketEvent> rows) {
+        Set<UUID> accountIds = new HashSet<>();
+        for (TicketEvent row : rows) {
+            accountIds.add(row.actorId());
+            if (row.assigneeId() != null) {
+                accountIds.add(row.assigneeId());
+            }
+        }
+        Map<UUID, AccountSummary> summaries = accounts.summaries(accountIds);
+        return rows.stream().map(row -> new TicketHistoryResponse.Item(row.id(), row.kind(), row.createdAt(),
+                summaries.get(row.actorId()), row.fromStatus(), row.toStatus(),
+                row.assigneeId() == null ? null : summaries.get(row.assigneeId()))).toList();
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

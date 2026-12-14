@@ -11,19 +11,19 @@ import jakarta.validation.constraints.Size;
 
 record TicketListQuery(
         @PositiveOrZero Integer page,
-        @Positive @Max(50) Integer size,
+        @Positive @Max(TicketPageQuery.MAX_SIZE) Integer size,
         @Size(min = 2, max = 100) @Pattern(regexp = "[^\\x00]+") String q,
         TicketStatus status,
         TicketPriority priority,
         UUID categoryId) {
 
     TicketListQuery {
-        page = page == null ? 0 : page;
-        size = size == null ? 20 : size;
+        page = page == null ? TicketPageQuery.DEFAULT_PAGE : page;
+        size = size == null ? TicketPageQuery.DEFAULT_SIZE : size;
     }
 
     @AssertTrue
     public boolean isOffsetWithinLimit() {
-        return (long) page * size <= 10_000;
+        return TicketPageQuery.allowsOffset(page, size);
     }
 }

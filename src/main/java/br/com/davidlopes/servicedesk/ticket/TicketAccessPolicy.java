@@ -32,6 +32,19 @@ final class TicketAccessPolicy {
         };
     }
 
+    static void requireTransition(AccountPrincipal actor, Ticket ticket, TransitionTicketRequest.TargetStatus target) {
+        if (actor.role() == Role.ADMIN) {
+            return;
+        }
+        boolean allowed = switch (target) {
+            case RESOLVED -> actor.role() == Role.TECHNICIAN && actor.id().equals(ticket.assigneeId());
+            case CLOSED -> actor.role() == Role.REQUESTER && actor.id().equals(ticket.requesterId());
+        };
+        if (!allowed) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
+        }
+    }
+
     static Specification<Ticket> visibleTo(AccountPrincipal account) {
         return switch (account.role()) {
             case REQUESTER -> (ticket, query, criteria) -> criteria.equal(ticket.get("requesterId"), account.id());

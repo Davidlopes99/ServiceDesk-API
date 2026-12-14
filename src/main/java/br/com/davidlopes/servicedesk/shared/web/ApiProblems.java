@@ -37,7 +37,7 @@ public class ApiProblems {
         EMAIL_UNAVAILABLE(409, "E-mail indisponível", "Não foi possível cadastrar este e-mail."),
         TICKET_VERSION_CONFLICT(409, "Conflito no chamado",
                 "O chamado mudou durante a operação. Atualize a consulta e tente novamente se a ação ainda estiver disponível."),
-        TICKET_STATE_CONFLICT(409, "Conflito no chamado", "O estado atual do chamado não permite a atribuição."),
+        TICKET_STATE_CONFLICT(409, "Conflito no chamado", "O estado atual do chamado não permite a operação."),
         UNSUPPORTED_MEDIA_TYPE(415, "Mídia incompatível", "Use o tipo de conteúdo esperado pela operação."),
         REQUEST_REJECTED(400, "Requisição recusada", "Verifique a requisição e tente novamente."),
         INTERNAL_ERROR(500, "Erro interno", "Não foi possível concluir a operação.");

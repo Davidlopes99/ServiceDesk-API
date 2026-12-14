@@ -70,6 +70,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
                             case "size" -> "Informe um tamanho inteiro de 1 a 50.";
                             case "q" -> "Informe uma busca de 2 a 100 caracteres, sem caractere nulo.";
                             case "status" -> "Informe OPEN, IN_PROGRESS, RESOLVED ou CLOSED.";
+                            case "targetStatus" -> "Informe RESOLVED ou CLOSED.";
                             case "offsetWithinLimit" -> "O produto de page por size deve ser no máximo 10.000.";
                             default -> "Revise este campo.";
                         }))

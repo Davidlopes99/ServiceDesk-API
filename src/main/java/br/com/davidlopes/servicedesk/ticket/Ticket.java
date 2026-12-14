@@ -88,6 +88,25 @@ class Ticket {
         updatedAt = now.isBefore(updatedAt) ? updatedAt : now;
     }
 
+    void resolve(Instant now) {
+        changeStatus(TicketStatus.IN_PROGRESS, TicketStatus.RESOLVED, now);
+    }
+
+    void close(Instant now) {
+        changeStatus(TicketStatus.RESOLVED, TicketStatus.CLOSED, now);
+    }
+
+    private void changeStatus(TicketStatus expected, TicketStatus target, Instant now) {
+        if (now == null) {
+            throw new IllegalArgumentException("O instante da transição é obrigatório.");
+        }
+        if (status != expected) {
+            throw new StateConflict();
+        }
+        status = target;
+        updatedAt = now.isBefore(updatedAt) ? updatedAt : now;
+    }
+
     static final class StateConflict extends RuntimeException {
     }
 

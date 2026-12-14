@@ -68,4 +68,23 @@ class TicketEvent {
         event.createdAt = ticket.updatedAt();
         return event;
     }
+
+    static TicketEvent statusChanged(Ticket ticket, UUID actorId, TicketStatus previousStatus) {
+        TicketEvent event = new TicketEvent();
+        event.ticketId = ticket.id();
+        event.actorId = actorId;
+        event.kind = TicketEventKind.STATUS_CHANGED;
+        event.fromStatus = previousStatus;
+        event.toStatus = ticket.status();
+        event.createdAt = ticket.updatedAt();
+        return event;
+    }
+
+    long id() { return id; }
+    UUID actorId() { return actorId; }
+    TicketEventKind kind() { return kind; }
+    TicketStatus fromStatus() { return fromStatus; }
+    TicketStatus toStatus() { return toStatus; }
+    UUID assigneeId() { return assigneeId; }
+    Instant createdAt() { return createdAt; }
 }
