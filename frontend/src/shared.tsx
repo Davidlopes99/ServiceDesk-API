@@ -8,7 +8,7 @@ const errors: Record<string, Message> = {
   NETWORK: 'network', VALIDATION_ERROR: 'invalidFields', AUTHENTICATION_REQUIRED: 'expired',
   INVALID_CREDENTIALS: 'invalidCredentials', INVALID_CSRF_TOKEN: 'csrf', ACCESS_DENIED: 'accessDenied',
   REGISTRATION_DISABLED: 'registrationDisabled', EMAIL_UNAVAILABLE: 'emailUnavailable',
-  TICKET_VERSION_CONFLICT: 'versionConflict', TICKET_STATE_CONFLICT: 'stateConflict', NOT_FOUND: 'notFound',
+  TICKET_VERSION_CONFLICT: 'versionConflict', TICKET_STATE_CONFLICT: 'stateConflict', NOT_FOUND: 'resourceUnavailable',
 }
 
 export function Brand() {

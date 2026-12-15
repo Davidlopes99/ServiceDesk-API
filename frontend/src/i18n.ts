@@ -182,6 +182,10 @@ export const translations = {
     "O chamado não está disponível para esta conta.",
     "This ticket is unavailable to this account."
   ],
+  "resourceUnavailable": [
+    "O recurso solicitado está indisponível.",
+    "The requested resource is unavailable."
+  ],
   "missingPage": [
     "Página não encontrada",
     "Page not found"
