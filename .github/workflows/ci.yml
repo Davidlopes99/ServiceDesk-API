@@ -24,6 +24,7 @@ jobs:
       - name: Verify migrations, integration tests and exported contract
         run: |
           docker info --format '{{.ServerVersion}}'
+          docker compose version
           env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify
           test -s target/servicedesk-api.jar
           python3 - <<'PY'
@@ -89,7 +90,7 @@ jobs:
           base="http://127.0.0.1:$SERVICEDESK_PORT"
           ticket="$(python3 docs/scripts/smoke-e8.py --base "$base")"
           docker compose restart api
-          docker compose up --wait --wait-timeout 120
+          docker compose start --wait --wait-timeout 120 api
           test "$(docker compose ps -q api)" = "$api"
           test "$(docker compose ps -q db)" = "$db"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
