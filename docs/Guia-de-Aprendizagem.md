@@ -242,3 +242,9 @@ FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
 | Como o OpenAPI exportado acompanha a implementação? | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) | Altere em uma branch uma descrição OpenAPI, observe a comparação falhar, regenere e revise o diff. |
 
 **Demonstração curta.** Mostre a fila, assuma o chamado e percorra comentário, resolução, encerramento e histórico com os perfis corretos. Mostre depois a saída do teste concorrente, separando o HTTP 409 do rollback no banco. [Roteiro e testes](Execucao-E8.md)
+
+## Participação prática M1
+
+Com o JAR e o perfil `local,demo-local`, entre como solicitante e abra um chamado. Nas ferramentas de desenvolvedor, confira a ordem `GET /auth/csrf`, login 204, CSRF renovado e `GET /auth/me`. Abra o chamado em outro contexto como técnico, assuma-o e retorne à tela do solicitante. Compare as ações renderizadas com `ticketActions` e com as respostas do servidor.
+
+Em uma branch de exercício, acrescente à listagem um filtro com valor inicial vindo da URL. Escreva primeiro um teste que comprove que o estado da tela reinicia a página quando o filtro muda. Use dois contextos para explicar por que a interface precisa atualizar consultas após um 409 e por que repetir a mutação automaticamente seria incorreto. Mostre no painel de rede uma leitura atualizada e verifique que nenhuma outra escrita apareceu. [Roteiro de execução](Frontend-Integration.md)

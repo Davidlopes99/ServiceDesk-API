@@ -1,4 +1,4 @@
-name: ServiceDesk backend
+name: ServiceDesk verification
 
 on:
   push:
@@ -21,12 +21,26 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify frontend and build static assets
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
       - name: Verify migrations, integration tests and exported contract
         run: |
           docker info --format '{{.ServerVersion}}'
           docker compose version
-          env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify
+          env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify -Pfrontend
           test -s target/servicedesk-api.jar
+          jar tf target/servicedesk-api.jar | grep -Fx 'BOOT-INF/classes/static/servicedesk/index.html'
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
@@ -100,6 +114,15 @@ jobs:
           test "$(migration_history)" = "$history"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
           echo 'API restart and full recreation verified with unchanged Flyway history'
+          export SERVICEDESK_PROVISION_EMAIL=smoke-admin@example.invalid
+          export SERVICEDESK_PROVISION_NAME='Smoke Administrator'
+          export SERVICEDESK_PROVISION_ROLE=ADMIN
+          docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
+          export SERVICEDESK_E2E_URL="$base"
+          export SERVICEDESK_E2E_PASSWORD="$SERVICEDESK_SMOKE_PASSWORD"
+          export SERVICEDESK_E2E_TECHNICIAN=smoke-technician@example.invalid
+          export SERVICEDESK_E2E_ADMIN=smoke-admin@example.invalid
+          npm --prefix frontend run smoke
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
@@ -109,4 +132,5 @@ jobs:
             target/surefire-reports/*.xml
             target/failsafe-reports/*.xml
             target/compose.log
+            frontend/test-results/smoke.xml
           if-no-files-found: ignore

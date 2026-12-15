@@ -1,5 +1,7 @@
 # ServiceDesk API
 
+The React client lives in [frontend/](frontend). Use Node 24+, run `npm ci` and `npm run build` there, then package with `./mvnw -Pfrontend -DskipTests package`. The same Spring Boot process serves the SPA and API at [localhost:8080](http://127.0.0.1:8080). Use the `local` profile for HTTP development and the optional `demo-local` profile for fictional accounts. [Startup, design and test guide](docs/Frontend-Integration.md)
+
 [Português](README.pt-BR.md) · [OpenAPI contract](docs/openapi.json) · [Engineering evidence](docs/Evidencias-Tecnicas.md)
 
 ServiceDesk tracks support requests from opening to closure. Requesters open and close their own tickets, technicians claim and resolve work, and administrators oversee the queue. The API provides search, pagination, comments and a ticket history with resource-scoped access.
