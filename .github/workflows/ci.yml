@@ -90,7 +90,7 @@ jobs:
           base="http://127.0.0.1:$SERVICEDESK_PORT"
           ticket="$(python3 docs/scripts/smoke-e8.py --base "$base")"
           docker compose restart api
-          docker compose start --wait --wait-timeout 120 api
+          curl --fail --silent --show-error --retry 60 --retry-all-errors --retry-delay 1 --max-time 3 --retry-max-time 120 "$base/actuator/health"
           test "$(docker compose ps -q api)" = "$api"
           test "$(docker compose ps -q db)" = "$db"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
