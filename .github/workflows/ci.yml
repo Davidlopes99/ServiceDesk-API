@@ -24,8 +24,21 @@ jobs:
       - name: Verify migrations, integration tests and exported contract
         run: |
           docker info --format '{{.ServerVersion}}'
-          sh ./mvnw -B -ntp clean verify
+          env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify
           test -s target/servicedesk-api.jar
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          for suite in ("surefire", "failsafe"):
+              reports = sorted(Path(f"target/{suite}-reports").glob("TEST-*.xml"))
+              totals = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+              for report in reports:
+                  result = ET.parse(report).getroot()
+                  for key in totals:
+                      totals[key] += int(result.get(key, 0))
+              print(suite, totals)
+              assert totals["tests"] and all(totals[key] == 0 for key in ("failures", "errors", "skipped"))
+          PY
       - name: Build Compose image and verify persistent workflow
         env:
           COMPOSE_PROJECT_NAME: servicedesk-ci-${{ github.run_id }}-${{ github.run_attempt }}
@@ -38,23 +51,61 @@ jobs:
           export SERVICEDESK_PROVISION_EMAIL=smoke-technician@example.invalid
           export SERVICEDESK_PROVISION_NAME='Smoke Technician'
           export SERVICEDESK_PROVISION_ROLE=TECHNICIAN
-          trap 'docker compose down --volumes' EXIT
+          cleanup() {
+            status=$?
+            docker compose logs --no-color > target/compose.log 2>&1 || true
+            docker compose down --volumes --timeout 35 || status=1
+            exit "$status"
+          }
+          trap cleanup EXIT
           docker compose config -q
           docker compose up --build --wait --wait-timeout 120
+          api="$(docker compose ps -q api)"
+          db="$(docker compose ps -q db)"
+          image="$(docker inspect --format '{{.Image}}' "$api")"
+          volume="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Name}}{{end}}{{end}}' "$db")"
+          network="$(docker inspect --format '{{range $name, $network := .NetworkSettings.Networks}}{{$name}}{{end}}' "$db")"
+          test "$volume" = "$COMPOSE_PROJECT_NAME"_postgres-data
+          test "$network" = "$COMPOSE_PROJECT_NAME"_servicedesk-network
+          test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$db")" = 0
+          test "$(docker inspect --format '{{(index (index .HostConfig.PortBindings "8080/tcp") 0).HostIp}}' "$api")" = 127.0.0.1
+          test "$(docker inspect --format '{{.Config.User}}' "$api")" = servicedesk
+          test "$(docker compose exec -T api id -u)" != 0
+          docker compose exec -T api curl --version
+          docker compose exec -T db pg_isready -U servicedesk -d servicedesk
+          image_config="$(docker image inspect "$image")"
+          image_history="$(docker history --no-trunc "$image")"
+          if grep -F -e "$SERVICEDESK_DB_PASSWORD" -e "$SERVICEDESK_SMOKE_PASSWORD" >/dev/null <<< "$image_config $image_history"; then
+            exit 1
+          fi
+          echo 'Runtime user, port bindings, project network, volume and image metadata verified'
+          migration_history() {
+            docker compose exec -T db psql -X -At -v ON_ERROR_STOP=1 -U servicedesk -d servicedesk -c "SELECT version || ':' || checksum || ':' || installed_on FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank"
+          }
+          history="$(migration_history)"
+          test "$(printf '%s\n' "$history" | cut -d: -f1 | paste -sd, -)" = 1,2,3
           provision_env=(-e SERVICEDESK_PROVISION_PASSWORD -e SERVICEDESK_PROVISION_EMAIL -e SERVICEDESK_PROVISION_NAME -e SERVICEDESK_PROVISION_ROLE)
           docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
           base="http://127.0.0.1:$SERVICEDESK_PORT"
           ticket="$(python3 docs/scripts/smoke-e8.py --base "$base")"
           docker compose restart api
           docker compose up --wait --wait-timeout 120
+          test "$(docker compose ps -q api)" = "$api"
+          test "$(docker compose ps -q db)" = "$db"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
           docker compose up --force-recreate --wait --wait-timeout 120
+          test "$(docker compose ps -q api)" != "$api"
+          test "$(docker compose ps -q db)" != "$db"
+          test "$(migration_history)" = "$history"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
+          echo 'API restart and full recreation verified with unchanged Flyway history'
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
-        if: failure()
+        if: always()
         with:
           name: test-reports
+          retention-days: 3
           path: |
             target/surefire-reports/*.xml
             target/failsafe-reports/*.xml
+            target/compose.log
           if-no-files-found: ignore
