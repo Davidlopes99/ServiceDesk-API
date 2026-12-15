@@ -53,7 +53,7 @@ export function Layout() {
     }}>
       <Link className="brand-home" to="/"><Brand /></Link>
       <nav aria-label={t('menu')}>
-        {entries.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === '/' || to === '/tickets/new'}
+        {entries.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === '/' || location.pathname === '/tickets/new'}
           aria-label={t(label)} title={collapsed ? t(label) : undefined}><Icon size={18} aria-hidden="true" /><span>{t(label)}</span></NavLink>)}
       </nav>
     </aside>

@@ -94,8 +94,8 @@ textarea { resize: vertical; }
 .mobile-brand { display: none; }
 .content { width: min(100%, 1600px); margin-inline: auto; padding: 34px var(--gutter) 52px; min-width: 0; }
 .content:focus { outline: none; }
-.skip-link { position: fixed; z-index: 5; top: 4px; left: 8px; padding: 8px; background: var(--surface); transform: translateY(-150%); }
-.skip-link:focus { transform: none; }
+.skip-link { position: fixed; z-index: 5; top: 4px; left: 8px; padding: 8px; background: var(--surface); clip-path: inset(50%); }
+.skip-link:focus { clip-path: none; }
 .demo-note { padding: 7px 11px; border-inline-start: 3px solid var(--brand); background: var(--accent-bg); color: var(--brand-strong); font-size: .83rem; margin-bottom: 20px; }
 
 .page-heading { display: flex; gap: 14px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: 22px; }

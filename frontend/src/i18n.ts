@@ -302,6 +302,10 @@ export const translations = {
     "registros",
     "records"
   ],
+  "item": [
+    "registro",
+    "record"
+  ],
   "results": [
     "Resultados",
     "Results"

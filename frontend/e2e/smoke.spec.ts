@@ -11,6 +11,7 @@ const output = process.env.SERVICEDESK_E2E_SHOTS
 
 async function capture(page: Page, name: string) {
   if (!output) return
+  await expect(page.getByRole('status').filter({ hasText: 'Carregando…' })).toHaveCount(0)
   await mkdir(output, { recursive: true })
   await page.screenshot({ path: resolve(output, name + '.png'), fullPage: true })
 }
@@ -46,7 +47,7 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
   const requester = 'review-' + key + '@example.invalid'
   const requesterPassword = randomBytes(24).toString('hex')
   const title = 'Acesso à estação ' + key
-  const note = 'Validação de acesso <strong>como texto</strong>.'
+  const note = 'Acesso validado. Referência interna <SD-942>.'
 
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
@@ -65,7 +66,6 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
   await page.getByRole('button', { name: 'Criar conta', exact: true }).click()
   await expect(page.getByText('Conta criada. Entre para continuar.')).toBeVisible()
   await login(page, requester, requesterPassword)
-  await capture(page, '03-solicitante')
   await page.getByRole('link', { name: 'Abrir chamado' }).last().click()
   await capture(page, '04-abertura')
   await page.getByLabel('Título').fill(title)
@@ -75,12 +75,18 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
   await page.getByRole('button', { name: 'Registrar chamado' }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   const ticketPath = new URL(page.url()).pathname
+  if (output) {
+    await page.goto('/')
+    await expect(page.locator('.metric strong')).toHaveCount(4)
+    await capture(page, '03-solicitante')
+    await page.getByRole('link', { name: 'Visão geral' }).focus()
+    await page.goto(ticketPath)
+  }
   await page.reload()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await page.getByLabel('Novo comentário').fill(note)
   await page.getByRole('button', { name: 'Enviar comentário' }).click()
   await expect(page.getByText(note, { exact: true })).toBeVisible()
-  await expect(page.locator('.comments strong', { hasText: 'como texto' })).toHaveCount(0)
   await expect(page.getByText('Adicionou um comentário')).toBeVisible()
   await capture(page, '05-detalhe-comentarios-historico')
   await logout(page)
@@ -103,10 +109,11 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
 
   await login(page, admin, password)
   await page.goto(ticketPath)
+  await expect(page.getByLabel('UUID da conta técnica')).toBeVisible()
+  await capture(page, '07-administracao')
   await page.getByLabel('UUID da conta técnica').fill(technicianId)
   await page.getByRole('button', { name: 'Atribuir técnico' }).click()
   await expect(page.getByText('Atribuiu o chamado')).toBeVisible()
-  await capture(page, '07-administracao')
   await logout(page)
 
   await login(page, technician, password)

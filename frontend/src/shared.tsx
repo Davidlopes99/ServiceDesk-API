@@ -50,7 +50,7 @@ export function Pagination({ page, totalPages, count, size, onPage }: {
   const { t, number } = useUi()
   const atLimit = (page + 1) * size > 10000 && page + 1 < totalPages
   return <div className="pagination">
-    <span>{number(count)} {t('items')}{atLimit && <small>{t('pageLimit')}</small>}</span>
+    <span>{number(count)} {t(count === 1 ? 'item' : 'items')}{atLimit && <small>{t('pageLimit')}</small>}</span>
     <div><button className="button quiet" disabled={page === 0} onClick={() => onPage(page - 1)}>{t('previous')}</button>
       <span aria-live="polite">{t('page')} {page + 1} / {Math.max(1, totalPages)}</span>
       <button className="button quiet" disabled={atLimit || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>{t('next')}</button></div>
