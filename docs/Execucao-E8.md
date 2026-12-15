@@ -2,6 +2,8 @@
 
 [English README](../README.md) · [Português](../README.pt-BR.md) · [OpenAPI exportado](openapi.json)
 
+Os resultados abaixo registram a E8. Consulte o [relatório da validação em Linux](Validacao-Infraestrutura.md) para a execução posterior no repositório privado.
+
 ## Swagger no navegador
 
 Inicie o perfil `local` em loopback e abra [Swagger UI](http://127.0.0.1:8080/swagger-ui/index.html). Use contas fictícias em banco descartável. A API gera a especificação em [OpenAPI JSON](http://127.0.0.1:8080/v3/api-docs).
@@ -50,7 +52,7 @@ No primeiro boot, o seed valida a senha, provisiona as contas e usa os serviços
 
 As imagens são Eclipse Temurin 21 JDK/JRE Alpine e PostgreSQL 17.12. O Dockerfile separa build e runtime, instala `curl` no runtime para o healthcheck e executa Java como usuário sem privilégios administrativos. O Compose publica somente a porta da API em loopback, aguarda o PostgreSQL, preserva o volume em um restart e dá tempo para o encerramento. As imagens Temurin seguem o patch da família Java 21. A atualização de imagens ou da versão do PostgreSQL deve ser seguida de build, healthcheck, regressão e verificação do volume.
 
-O workflow [ci.yml](../.github/workflows/ci.yml) usa Ubuntu 24.04, Temurin 21 e cache Maven. As referências de checkout 7.0.0, setup-java 6.0.0 e upload-artifact 7.0.0 estão presas aos SHAs das tags oficiais. A CI roda o Maven Wrapper com Testcontainers, verifica o contrato e as migrations, constrói a imagem e executa o [smoke](scripts/smoke-e8.py) antes e após reiniciar e recriar containers. Usa valores fictícios gerados no runner e remove somente o volume temporário da execução. Publica relatórios de testes em falhas. A execução remota aguarda autorização.
+O workflow [ci.yml](../.github/workflows/ci.yml) usa Ubuntu 24.04, Temurin 21 e cache Maven. As referências de checkout 7.0.0, setup-java 6.0.0 e upload-artifact 7.0.0 estão presas aos SHAs das tags oficiais. A CI roda o Maven Wrapper com Testcontainers, verifica o contrato e as migrations, constrói a imagem e executa o [smoke](scripts/smoke-e8.py) antes e após reiniciar e recriar containers. Usa valores fictícios gerados no runner e remove somente os recursos do projeto descartável da execução. A execução autorizada e os relatórios privados estão descritos em [Validação de infraestrutura](Validacao-Infraestrutura.md).
 
 Neste Windows, o Compose portátil está disponível, mas o pipe `docker_engine` está ausente. Docker Desktop, Podman e um ambiente WSL funcional não foram encontrados. Quando um runtime autorizado estiver disponível, confirme `docker version` com servidor e `docker compose version`. Depois rode `docker compose up --build --wait`, verifique o health, execute `mvnw.cmd -B clean verify` sem as variáveis da via nativa e confirme persistência após `restart` e `up --force-recreate --wait`, sem apagar volumes. Até lá, use a [alternativa nativa](../README.pt-BR.md#alternativa-no-windows-sem-docker).
 

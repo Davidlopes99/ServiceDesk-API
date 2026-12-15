@@ -1,5 +1,9 @@
 # Backlog do ServiceDesk API
 
+O [relatório de infraestrutura](Validacao-Infraestrutura.md) acompanha a validação posterior à E8 e os requisitos antes da interface.
+
+- **15/12/2026 · Infraestrutura verificada em Linux.** A CI privada aprovou Docker, Testcontainers e persistência após reiniciar e recriar containers. A interface de mesma origem é a próxima etapa proposta. [Execução aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49538890603)
+
 Executar as etapas após aprovação. Cada linha deve terminar em teste reproduzível, explicação curta e commit revisável. Os arquivos são caminhos previstos.
 
 **13/12/2026 · E1 implementada e verificada em PostgreSQL nativo.** Build limpo, nove verificações de integração, health e persistência após reinício confirmados. Compose passou em `config -q`; execução em containers e Testcontainers seguem pendentes por falta de daemon no Windows. E2 permanece no backlog. [Diário](Diario-de-Desenvolvimento.md)

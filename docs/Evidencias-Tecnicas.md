@@ -12,3 +12,5 @@
 | Execução reproduzível | [Dockerfile](../Dockerfile) · [Workflow](../.github/workflows/ci.yml) | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) · [DemoSeedIT](../src/test/java/br/com/davidlopes/servicedesk/DemoSeedIT.java) · [smoke-e8.py](scripts/smoke-e8.py) | [Execução E8](Execucao-E8.md) |
 
 Os documentos por etapa preservam os resultados observados nas execuções originais. A [revisão E8](Revisao-E8.md) registra a nova regressão e suas limitações.
+
+Os resultados posteriores do Docker, Testcontainers e do runner Linux ficam no [relatório de infraestrutura](Validacao-Infraestrutura.md).

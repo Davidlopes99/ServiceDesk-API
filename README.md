@@ -47,6 +47,6 @@ In the assignment test, two technicians read the same version of a ticket. One r
 
 ## Project status
 
-The backend has been exercised with PostgreSQL on Windows. The [E8 execution record](docs/Execucao-E8.md) separates native results from pending Docker and GitHub Actions runs. [Security review and publication checklist](docs/Revisao-E8.md) · [Future interface integration](docs/Frontend-Integration.md)
+The backend has been exercised with PostgreSQL on Windows. The [infrastructure validation record](docs/Validacao-Infraestrutura.md) tracks separate Docker, Testcontainers and Linux CI evidence in the private repository. [Security review and publication checklist](docs/Revisao-E8.md) · [Future interface integration](docs/Frontend-Integration.md)
 
-David Lopes defined the project direction, approved the scope and set the acceptance criteria. Codex implemented and verified the E1–E8 changes described in the [development log](docs/Diario-de-Desenvolvimento.md). License selection and public release await David's approval.
+David Lopes defined the project direction, approved the scope and set the acceptance criteria. Codex implemented and verified the E1–E8 changes described in the [development log](docs/Diario-de-Desenvolvimento.md). License selection and any public release await David's approval.

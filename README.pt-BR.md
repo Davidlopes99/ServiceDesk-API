@@ -2,6 +2,8 @@
 
 [English](README.md) · [Contrato OpenAPI](docs/openapi.json) · [Evidências técnicas](docs/Evidencias-Tecnicas.md)
 
+[Validação Docker, Testcontainers e CI Linux](docs/Validacao-Infraestrutura.md)
+
 API de atendimento em Java 21, Spring Boot e PostgreSQL. Solicitantes acompanham seus chamados, técnicos assumem e resolvem chamados, e administradores gerenciam a fila. Cada alteração registra um evento no histórico na mesma transação. [Arquitetura](docs/Arquitetura-ServiceDesk.md) · [Modelo relacional](docs/Modelo-Relacional.md) · [Diário](docs/Diario-de-Desenvolvimento.md)
 
 ## Rodar com Docker Compose
