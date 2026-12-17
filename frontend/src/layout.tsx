@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { LayoutDashboard, List, LogOut, Menu, Moon, Plus, Sun } from 'lucide-react'
 import { useUi } from './i18n'
@@ -28,8 +28,8 @@ export function Layout() {
   const [error, setError] = useState<unknown>(null)
   const [pending, setPending] = useState(false)
 
-  useEffect(() => { main.current?.focus(); setMobileOpen(false) }, [location.pathname])
-  useEffect(() => {
+  useLayoutEffect(() => { main.current?.focus(); setMobileOpen(false) }, [location.pathname])
+  useLayoutEffect(() => {
     if (mobileOpen) navigation.current?.querySelector('a')?.focus()
   }, [mobileOpen])
   if (!user) return null
