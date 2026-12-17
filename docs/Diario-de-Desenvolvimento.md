@@ -115,3 +115,11 @@ David autorizou a criação privada condicionada ao uso sem cobrança. Codex con
 - O fluxo usa sessão real com CSRF renovado após mudanças de autenticação. A API continua decidindo a visibilidade e a autorização. O cliente refaz leituras ao receber conflito e oferece atribuição administrativa pelo UUID de um técnico conhecido, conforme o contrato.
 - Na revisão de navegador, axe apontou nomes acessíveis do seletor de idioma e do link da marca. O console apontou uma requisição de favicon sem resposta válida. As três correções foram verificadas no JAR. A revisão visual também ajustou quebra de cabeçalhos, navegação ativa, contagem no singular e capturas depois do carregamento. [Guia e evidências](Frontend-Integration.md)
 - A execução final de `9ce7295` passou no runner Linux e na imagem Docker. O commit distingue o erro de recurso indisponível de uma perda de acesso confirmada na leitura do chamado. [CI aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49547314131)
+
+## 17/12/2026 · M1C
+
+- David definiu a matriz de validação, a direção visual e as restrições de publicação. Codex ampliou a suíte nos três motores, corrigiu a interação entre busca e paginação, o foco móvel, a contagem Unicode de comentários e o descarte de respostas privadas atrasadas. A revisão também evitou a quebra de palavras nos rótulos de estado.
+- A revisão local passou em 18 testes Playwright e observou 404 e 409 otimista nas disputas por atribuição. A consulta PostgreSQL confirmou os registros dos três casos. A reprodução com timeout de um minuto confirmou o redirecionamento e o aviso após 401 real. A CI reproduziu a rejeição de comentário concorrente com encerramento.
+- Durante uma tentativa local, a porta de uma prévia anterior ainda estava ocupada. Alguns registros fictícios foram criados ali pela suíte. A validação final usou a porta 18089 e um banco novo, com testes e captura próprios.
+- A melhoria de atribuição pelo nome e a demonstração pública isolada foram descritas para revisão de David. [Validação, decisões e propostas](M1C.md)
+- A revisão final `87f4732` passou com 10 Vitest, 92 Java e 21 Playwright. A CI comprovou a persistência no Compose e comparou com PostgreSQL os resultados das três disputas dos navegadores. [Execução final](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50119803247)

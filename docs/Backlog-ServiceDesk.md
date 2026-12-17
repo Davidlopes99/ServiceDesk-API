@@ -2,6 +2,8 @@
 
 O [relatório de infraestrutura](Validacao-Infraestrutura.md) acompanha a validação posterior à E8 e os requisitos antes da interface.
 
+- A M1C adiciona regressão em três motores de navegador e cruza as disputas da interface com o PostgreSQL. A busca por técnicos e a demonstração pública seguem como propostas para aprovação. [Validação M1C](M1C.md)
+
 - **15/12/2026 · Infraestrutura verificada em Linux.** A CI privada aprovou Docker, Testcontainers e persistência após reiniciar e recriar containers. A interface de mesma origem é a próxima etapa proposta. [Execução aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49538890603)
 - **15/12/2026 · M1A e M1B.** Design, interface bilíngue, integração na mesma origem e smoke real na branch privada `feature/servicedesk-frontend`. M1C deve ampliar a matriz de navegadores, cenários simultâneos e verificações de acessibilidade manual, além da avaliação de David. [Execução e decisões](Frontend-Integration.md)
 

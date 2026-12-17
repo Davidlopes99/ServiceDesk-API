@@ -1,5 +1,7 @@
 # ServiceDesk API
 
+O guia da M1C reúne validação nos navegadores, sessões, concorrência e propostas para a seleção de técnicos e a demonstração pública isolada. [Validação e preparação para publicação](docs/M1C.md)
+
 A interface React está em [frontend/](frontend). Com Node 24+, rode `npm ci` e `npm run build` nessa pasta. Empacote com `.\mvnw.cmd -Pfrontend -DskipTests package`. O Spring Boot serve a interface e a API em [localhost:8080](http://127.0.0.1:8080). Use o perfil `local` para desenvolvimento HTTP e o perfil opcional `demo-local` para dados fictícios. [Execução, design e testes](docs/Frontend-Integration.md)
 
 [English](README.md) · [Contrato OpenAPI](docs/openapi.json) · [Evidências técnicas](docs/Evidencias-Tecnicas.md)

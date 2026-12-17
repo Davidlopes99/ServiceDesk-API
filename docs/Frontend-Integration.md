@@ -1,5 +1,7 @@
 # Interface ServiceDesk
 
+O Playwright agora configura projetos Chromium, Firefox e WebKit. O guia M1C descreve o que foi verificado em cada motor e as etapas ainda sujeitas a aprovação. [Validação M1C](M1C.md)
+
 ## Executar localmente
 
 Use Java 21, Node 24+ e PostgreSQL 17.12. Para o ambiente básico com Docker, configure a senha do banco no arquivo `.env` ignorado pelo Git e execute `docker compose up --build`. A interface e API ficam em [http://127.0.0.1:8080](http://127.0.0.1:8080). O navegador precisa acessar apenas essa origem. O Compose usa o perfil `local` e permite criar contas de solicitante pelo cadastro.
