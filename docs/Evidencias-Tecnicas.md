@@ -10,6 +10,8 @@
 | Encerramento concorrente com comentário | [TicketService](../src/main/java/br/com/davidlopes/servicedesk/ticket/TicketService.java) | [TicketCommentIT](../src/test/java/br/com/davidlopes/servicedesk/TicketCommentIT.java) | [Integridade E7](Integridade-E7.md) |
 | Integridade referencial | [Migration V3](../src/main/resources/db/migration/V3__comments.sql) | [CommentSchemaIT](../src/test/java/br/com/davidlopes/servicedesk/CommentSchemaIT.java) | [Modelo relacional](Modelo-Relacional.md) |
 | Execução reproduzível | [Dockerfile](../Dockerfile) · [Workflow](../.github/workflows/ci.yml) | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) · [DemoSeedIT](../src/test/java/br/com/davidlopes/servicedesk/DemoSeedIT.java) · [smoke-e8.py](scripts/smoke-e8.py) | [Execução E8](Execucao-E8.md) |
+| Cliente React e sessão de mesma origem | [Cliente HTTP](../frontend/src/api.ts) · [Sessão](../frontend/src/session.tsx) · [Rotas Spring](../src/main/java/br/com/davidlopes/servicedesk/config/FrontendConfig.java) | [Testes de sessão e conflitos](../frontend/src/api.test.ts) · [Smoke de navegador e axe](../frontend/e2e/smoke.spec.ts) | [Interface ServiceDesk](Frontend-Integration.md) |
+| Fila e ações por papel | [Listagem](../frontend/src/tickets.tsx) · [Detalhe](../frontend/src/detail.tsx) | [Testes de interface](../frontend/src/ui.test.tsx) · [Smoke integrado com três perfis](../frontend/e2e/smoke.spec.ts) | [Contrato e limites](Contrato-API.md) |
 
 Os documentos por etapa preservam os resultados observados nas execuções originais. A [revisão E8](Revisao-E8.md) registra a nova regressão e suas limitações.
 

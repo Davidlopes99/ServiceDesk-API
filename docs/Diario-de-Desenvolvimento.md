@@ -108,3 +108,10 @@ David definiu as invariantes, solicitou a conclusão orientada e os critérios d
 ## 15/12/2026 · Validação Docker, Testcontainers e Actions
 
 David autorizou a criação privada condicionada ao uso sem cobrança. Codex confirmou titular, disponibilidade, cota gratuita, permissões e ausência de meio de pagamento, revisou segredos e licenças e enviou o histórico. A primeira execução revelou que `up --wait` recriava a API depois do restart. A segunda mostrou que o Compose do runner rejeitava `start --wait`. A espera HTTP resolveu a incompatibilidade e preservou as verificações de identidade e persistência. A terceira execução aprovou as 92 verificações e o smoke de Docker. As migrations, o código da aplicação e a autoria permaneceram como estavam. [Resultados e artefatos](Validacao-Infraestrutura.md)
+
+## 15/12/2026 · M1A e M1B, interface do ServiceDesk
+
+- David definiu o escopo, a direção visual, os papéis e os critérios. Codex projetou e implementou a interface React, integração Spring Boot de mesma origem, testes, documentação e CI. A próxima participação prática é a revisão do produto e o [exercício de integração](Guia-de-Aprendizagem.md#participação-prática-m1).
+- O fluxo usa sessão real com CSRF renovado após mudanças de autenticação. A API continua decidindo a visibilidade e a autorização. O cliente refaz leituras ao receber conflito e oferece atribuição administrativa pelo UUID de um técnico conhecido, conforme o contrato.
+- Na revisão de navegador, axe apontou nomes acessíveis do seletor de idioma e do link da marca. O console apontou uma requisição de favicon sem resposta válida. As três correções foram verificadas no JAR. A revisão visual também ajustou quebra de cabeçalhos, navegação ativa, contagem no singular e capturas depois do carregamento. [Guia e evidências](Frontend-Integration.md)
+- A execução final de `9ce7295` passou no runner Linux e na imagem Docker. O commit distingue o erro de recurso indisponível de uma perda de acesso confirmada na leitura do chamado. [CI aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49547314131)
