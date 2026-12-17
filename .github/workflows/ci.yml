@@ -147,10 +147,11 @@ jobs:
                 (SELECT count(*) FROM comments c WHERE c.ticket_id=t.id),
                 (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.kind='COMMENT_ADDED'),
                 (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.to_status='CLOSED')
-              FROM tickets t WHERE t.id='$id'::uuid")"
+              FROM tickets t WHERE t.id='$id'::uuid" < /dev/null)"
             test "$result" = "CLOSED|$((3+comments))|1|$comments|$comments|1"
             printf '%s status/version/assignments/comments/comment-events/closed-events %s\n' "$id" "$result"
           done < target/m1c-browser-races.tsv | tee target/m1c-postgres.log
+          test "$(wc -l < target/m1c-postgres.log)" -eq 3
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
