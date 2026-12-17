@@ -1,15 +1,21 @@
 import { defineConfig, devices } from '@playwright/test'
 
+const channel = process.env.SERVICEDESK_E2E_CHANNEL
+
 export default defineConfig({
   testDir: './e2e',
   workers: 1,
   retries: 0,
-  timeout: 70_000,
+  timeout: 90_000,
   reporter: [['list'], ['junit', { outputFile: 'test-results/smoke.xml' }]],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], channel } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+  ],
   use: {
-    ...devices['Desktop Chrome'],
     baseURL: process.env.SERVICEDESK_E2E_URL ?? 'http://127.0.0.1:8080',
-    channel: process.env.SERVICEDESK_E2E_CHANNEL || undefined,
+    actionTimeout: 10_000,
     trace: 'off',
   },
 })

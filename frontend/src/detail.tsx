@@ -62,6 +62,9 @@ function TicketScreen({ id }: { id: string }) {
   if (!user) return null
   const ticket = detail.data
   const actions = ticketActions(ticket, user)
+  const comment = body.trim()
+  const commentLength = [...comment].length
+  const invalidComment = commentLength > 2000 || comment.includes('\0')
 
   async function run(action: () => Promise<unknown>, clear?: () => void) {
     if (pending) return
@@ -83,8 +86,8 @@ function TicketScreen({ id }: { id: string }) {
 
   function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!body.trim() || body.includes('\0')) return
-    void run(() => api.comment(id, body.trim()), () => {
+    if (!comment || invalidComment) return
+    void run(() => api.comment(id, comment), () => {
       setBody('')
       if (comments.data) setCommentPage(Math.floor(comments.data.totalItems / 10))
     })
@@ -117,8 +120,10 @@ function TicketScreen({ id }: { id: string }) {
           </> : <p className="muted">{t('noComments')}</p>)}
           {actions.comment && <form className="stack comment-form" onSubmit={submitComment}>
             <Field label={t('comment')}>{htmlId => <><textarea id={htmlId} value={body} onChange={event => setBody(event.target.value)}
-              required maxLength={2000} rows={3} /><FieldError name="body" error={error} /></>}</Field>
-            <button className="button primary" disabled={pending || !body.trim()}>{t('addComment')}</button>
+              required maxLength={4000} rows={3} aria-describedby={htmlId + '-count'} aria-invalid={invalidComment || undefined} />
+              <small className={invalidComment ? 'field-error' : 'muted'} id={htmlId + '-count'}>{commentLength} / 2000</small>
+              <FieldError name="body" error={error} message={invalidComment ? 'fieldInvalid' : undefined} /></>}</Field>
+            <button className="button primary" disabled={pending || !comment || invalidComment}>{t('addComment')}</button>
           </form>}
         </section>
         <section className="panel detail-panel">

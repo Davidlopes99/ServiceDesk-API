@@ -33,7 +33,7 @@ jobs:
           npm run typecheck
           npm test
           npm run build
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
       - name: Verify migrations, integration tests and exported contract
         run: |
           docker info --format '{{.ServerVersion}}'
@@ -118,11 +118,39 @@ jobs:
           export SERVICEDESK_PROVISION_NAME='Smoke Administrator'
           export SERVICEDESK_PROVISION_ROLE=ADMIN
           docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
+          export SERVICEDESK_PROVISION_EMAIL=smoke-technician-two@example.invalid
+          export SERVICEDESK_PROVISION_NAME='Second Smoke Technician'
+          export SERVICEDESK_PROVISION_ROLE=TECHNICIAN
+          docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
           export SERVICEDESK_E2E_URL="$base"
           export SERVICEDESK_E2E_PASSWORD="$SERVICEDESK_SMOKE_PASSWORD"
           export SERVICEDESK_E2E_TECHNICIAN=smoke-technician@example.invalid
+          export SERVICEDESK_E2E_TECHNICIAN_TWO=smoke-technician-two@example.invalid
           export SERVICEDESK_E2E_ADMIN=smoke-admin@example.invalid
-          npm --prefix frontend run smoke
+          export SERVICEDESK_E2E_RESTORED_TICKET="$ticket"
+          npm --prefix frontend run smoke | tee target/m1c-browser.log
+          python3 - <<'PY' > target/m1c-browser-races.tsv
+          import json
+          import re
+          from pathlib import Path
+          from uuid import UUID
+          text = Path("target/m1c-browser.log").read_text()
+          races = [json.loads(row) for row in re.findall(r'\{"scenario":"browser-race"[^\n]*?\}', text)]
+          assert len(races) == 3, "Expected one race per browser"
+          for race in races:
+              print(UUID(race["ticket"]), int(race["savedComments"]), sep="\t")
+          PY
+          while IFS=$'\t' read -r id comments; do
+            result="$(docker compose exec -T db psql -X -At -v ON_ERROR_STOP=1 -U servicedesk -d servicedesk -c "
+              SELECT t.status, t.version,
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.kind='ASSIGNED'),
+                (SELECT count(*) FROM comments c WHERE c.ticket_id=t.id),
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.kind='COMMENT_ADDED'),
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.to_status='CLOSED')
+              FROM tickets t WHERE t.id='$id'::uuid")"
+            test "$result" = "CLOSED|$((3+comments))|1|$comments|$comments|1"
+            printf '%s status/version/assignments/comments/comment-events/closed-events %s\n' "$id" "$result"
+          done < target/m1c-browser-races.tsv | tee target/m1c-postgres.log
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
@@ -133,4 +161,6 @@ jobs:
             target/failsafe-reports/*.xml
             target/compose.log
             frontend/test-results/smoke.xml
+            target/m1c-browser.log
+            target/m1c-postgres.log
           if-no-files-found: ignore

@@ -56,3 +56,16 @@ it('maps a rejected fetch to a network problem', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')))
   await expect(createApi(vi.fn()).me()).rejects.toMatchObject({ status: 0, code: 'NETWORK' })
 })
+
+it.each([200, 401])('ignores a late %s from the previous session', async (status) => {
+  let complete!: (response: Response) => void
+  const delayed = new Promise<Response>(resolve => { complete = resolve })
+  const expired = vi.fn()
+  vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(delayed))
+  const api = createApi(expired)
+  const pending = api.ticket('old-ticket')
+  api.reset()
+  complete(status === 200 ? json({ title: 'Old data' }) : problem(401, 'AUTHENTICATION_REQUIRED'))
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  expect(expired).not.toHaveBeenCalled()
+})

@@ -53,6 +53,8 @@ export function TicketList() {
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(20)
   const categories = useQuery({ queryKey: ['categories'], queryFn: categoryOptions })
+  const trimmedSearch = search.trim()
+  const searchPending = (trimmedSearch.length >= 2 ? trimmedSearch : '') !== q
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -124,7 +126,8 @@ export function TicketList() {
         <div className="table-controls">
           <Field label={t('listSize')}>{id => <select id={id} value={size} onChange={event => { setSize(Number(event.target.value)); setPage(0) }}>
             {[10, 20, 50].map(value => <option key={value}>{value}</option>)}</select>}</Field>
-          <Pagination page={page} size={size} count={list.data.totalItems} totalPages={list.data.totalPages} onPage={setPage} />
+          <Pagination page={page} size={size} count={list.data.totalItems} totalPages={list.data.totalPages}
+            pending={searchPending} onPage={setPage} />
         </div>
       </>}
     </section>

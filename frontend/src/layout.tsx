@@ -21,12 +21,17 @@ export function Layout() {
   const config = useAppConfig()
   const location = useLocation()
   const main = useRef<HTMLElement>(null)
+  const menu = useRef<HTMLButtonElement>(null)
+  const navigation = useRef<HTMLElement>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [pending, setPending] = useState(false)
 
   useEffect(() => { main.current?.focus(); setMobileOpen(false) }, [location.pathname])
+  useEffect(() => {
+    if (mobileOpen) navigation.current?.querySelector('a')?.focus()
+  }, [mobileOpen])
   if (!user) return null
   const current = user
   const entries = [
@@ -49,16 +54,17 @@ export function Layout() {
   return <div className={'workspace' + (collapsed ? ' compact' : '')}>
     <a className="skip-link" href="#content">{t('skip')}</a>
     <aside id="main-nav" className={'sidebar' + (mobileOpen ? ' visible' : '')} onKeyDown={event => {
-      if (event.key === 'Escape') { setMobileOpen(false); document.getElementById('menu-button')?.focus() }
+      if (event.key === 'Escape' && mobileOpen) { setMobileOpen(false); menu.current?.focus() }
     }}>
       <Link className="brand-home" to="/"><Brand /></Link>
-      <nav aria-label={t('menu')}>
+      <nav ref={navigation} aria-label={t('menu')}>
         {entries.map(({ to, label, Icon }) => <NavLink key={to} to={to} end={to === '/' || location.pathname === '/tickets/new'}
           aria-label={t(label)} title={collapsed ? t(label) : undefined}><Icon size={18} aria-hidden="true" /><span>{t(label)}</span></NavLink>)}
       </nav>
     </aside>
     <header className="topbar">
-      <div className="bar-start"><button id="menu-button" className="icon-button" onClick={toggleMenu} aria-label={t('menu')} aria-controls="main-nav">
+      <div className="bar-start"><button ref={menu} className="icon-button" onClick={toggleMenu} aria-label={t('menu')}
+        aria-controls="main-nav" aria-expanded={matchMedia('(max-width: 767px)').matches ? mobileOpen : !collapsed}>
         <Menu size={22} /></button><strong className="mobile-brand">ServiceDesk</strong></div>
       <div className="bar-end">
         <Preferences />

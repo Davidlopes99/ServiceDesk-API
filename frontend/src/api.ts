@@ -26,25 +26,33 @@ export function createApi(expired: () => void) {
 
   async function request<T>(url: string, options: RequestInit = {}, privateCall = true): Promise<T> {
     const started = generation
+    function assertCurrentSession() {
+      if (privateCall && started !== generation) throw new DOMException('Session changed', 'AbortError')
+    }
     let response: Response
     try {
       response = await fetch(url, { ...options, credentials: 'same-origin', cache: 'no-store' })
     } catch (error) {
+      assertCurrentSession()
       if (options.signal?.aborted) throw error
       throw new ApiError(0, { code: 'NETWORK' })
     }
+    assertCurrentSession()
     if (!response.ok) {
       const problem: Problem = response.headers.get('content-type')?.includes('application/problem+json')
         ? (await response.json().catch(() => ({}))) ?? {}
         : {}
-      if (privateCall && response.status === 401 && started === generation) {
+      assertCurrentSession()
+      if (privateCall && response.status === 401) {
         reset()
         expired()
       }
       throw new ApiError(response.status, problem)
     }
     if (response.status === 204) return undefined as T
-    return response.json() as Promise<T>
+    const body = await response.json() as T
+    assertCurrentSession()
+    return body
   }
 
   function token() {

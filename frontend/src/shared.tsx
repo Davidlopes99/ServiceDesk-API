@@ -44,16 +44,16 @@ export function Pill({ value }: { value: Status | Priority }) {
   return <span className={'pill ' + value.toLowerCase()}>{t(value)}</span>
 }
 
-export function Pagination({ page, totalPages, count, size, onPage }: {
-  page: number; totalPages: number; count: number; size: number; onPage: (page: number) => void
+export function Pagination({ page, totalPages, count, size, onPage, pending = false }: {
+  page: number; totalPages: number; count: number; size: number; onPage: (page: number) => void; pending?: boolean
 }) {
   const { t, number } = useUi()
   const atLimit = (page + 1) * size > 10000 && page + 1 < totalPages
   return <div className="pagination">
     <span>{number(count)} {t(count === 1 ? 'item' : 'items')}{atLimit && <small>{t('pageLimit')}</small>}</span>
-    <div><button className="button quiet" disabled={page === 0} onClick={() => onPage(page - 1)}>{t('previous')}</button>
+    <div><button className="button quiet" disabled={pending || page === 0} onClick={() => onPage(page - 1)}>{t('previous')}</button>
       <span aria-live="polite">{t('page')} {page + 1} / {Math.max(1, totalPages)}</span>
-      <button className="button quiet" disabled={atLimit || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>{t('next')}</button></div>
+      <button className="button quiet" disabled={pending || atLimit || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>{t('next')}</button></div>
   </div>
 }
 
