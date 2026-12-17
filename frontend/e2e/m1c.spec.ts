@@ -1,4 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto'
+import { mkdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 
@@ -7,6 +9,14 @@ const secondTechnician = process.env.SERVICEDESK_E2E_TECHNICIAN_TWO ?? 'technici
 const admin = process.env.SERVICEDESK_E2E_ADMIN ?? 'administrator@servicedesk.invalid'
 const password = process.env.SERVICEDESK_E2E_PASSWORD ?? ''
 const api = '/api/v1'
+
+async function captureEvidence(page: Page, name: string) {
+  const root = process.env.SERVICEDESK_E2E_SHOTS
+  if (!root || test.info().project.name !== 'chromium') return
+  const folder = resolve(root, 'concorrencia')
+  await mkdir(folder, { recursive: true })
+  await page.screenshot({ path: resolve(folder, name + '.png'), fullPage: true })
+}
 
 async function login(page: Page, email: string, secret = password) {
   if (!secret) throw new Error('Configure the password for disposable demo accounts')
@@ -199,6 +209,7 @@ test('two technicians claim and comment competes with closing using independent 
     const loser = technicians[1 - winnerIndex].page
     await expect(loser.getByText('O chamado não está disponível para esta conta.')).toBeVisible()
     await expect(loser.getByText(ticket.title)).toHaveCount(0)
+    await captureEvidence(loser, '404-perda-de-acesso')
     await winner.getByRole('button', { name: 'Marcar como resolvido' }).click()
     await expect(winner.getByText('Resolvido', { exact: true }).first()).toBeVisible()
 
@@ -247,7 +258,7 @@ test('two technicians claim and comment competes with closing using independent 
       await expect(page.getByText(draft, { exact: true })).toBeVisible()
       await expect(page.locator('.user-text em')).toHaveCount(0)
     }
-    console.log(JSON.stringify({ scenario: 'browser-race', ticket: ticket.path.split('/').at(-1),
+    console.log(JSON.stringify({ scenario: 'browser-race', browser: test.info().project.name, ticket: ticket.path.split('/').at(-1),
       assignment: results.map(result => result.status()), lossCode, comment: commentResult.status(),
       close: closeResult.status(), conflictCodes, savedComments: comments.items.length, commentPosts }))
   } finally { await Promise.all(technicians.map(({ context }) => context.close())) }
@@ -274,6 +285,7 @@ test('a stale transition refreshes the ticket and preserves the comment draft', 
     await expect(tech.page.getByRole('alert')).toContainText('O estado atual do chamado')
     await expect(tech.page.getByRole('button', { name: 'Marcar como resolvido' })).toHaveCount(0)
     await expect(tech.page.getByLabel('Novo comentário')).toHaveValue('Rascunho após atualização.')
+    await captureEvidence(tech.page, '409-estado-e-rascunho')
   } finally { await Promise.all([tech.context.close(), supervisor.context.close()]) }
 })
 
