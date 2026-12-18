@@ -53,7 +53,10 @@ export function Layout() {
     if (action === 'reset' && !window.confirm(t('resetConfirm'))) return
     setPending(true)
     setError(null)
-    try { await demo(action, role); navigate('/', { replace: true }) }
+    try {
+      await demo(action, role)
+      if (action === 'reset') navigate('/', { replace: true })
+    }
     catch (failure) { setError(failure) }
     finally { setPending(false) }
   }

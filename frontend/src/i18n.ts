@@ -366,6 +366,7 @@ export const translations = {
   "demoRole": ["Perfil da demonstração", "Demo role"],
   "resetDemo": ["Reiniciar demonstração", "Reset demo"],
   "resetConfirm": ["Reiniciar apaga os dados deste espaço fictício. Continuar?", "Resetting clears this fictional workspace. Continue?"],
+  "demoUnavailable": ["Demonstração temporariamente indisponível. Tente novamente.", "Demo temporarily unavailable. Try again."],
   "demoLimit": ["Limite da demonstração atingido. Aguarde ou reinicie quando disponível.", "Demo limit reached. Wait or reset when available."],
   "searchTechnician": ["Pesquisar técnico por nome", "Search technician by name"],
   "chooseTechnician": ["Selecione um técnico", "Select a technician"],

@@ -34,6 +34,7 @@ class Workspaces {
     private final ArrayDeque<Instant> starts = new ArrayDeque<>();
     private final Map<String, ArrayDeque<Instant>> addresses = new HashMap<>();
     private Connection ownership;
+    private volatile boolean ownershipLost;
 
     Workspaces(DataSource dataSource,
             @Value("${servicedesk.workspace.max-sessions}") int capacity,
@@ -82,7 +83,7 @@ class Workspaces {
     }
 
     synchronized Workspace get(HttpSession session) {
-        if (session == null) return null;
+        if (session == null || ownershipLost) return null;
         Object key;
         try { key = session.getAttribute(SESSION_KEY); }
         catch (IllegalStateException expired) { return null; }
@@ -90,6 +91,7 @@ class Workspaces {
     }
 
     synchronized Workspace start(HttpSession session, String address, Workspace previous) {
+        if (!ownerReady()) throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_UNAVAILABLE);
         if (get(session) != previous) throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
         Instant now = Instant.now();
         starts.removeIf(time -> !time.isAfter(now.minusSeconds(600)));
@@ -112,8 +114,8 @@ class Workspaces {
                 drop(previous.schema);
                 spaces.remove(previous.schema);
             }
-            spaces.put(schema, next);
             session.setAttribute(SESSION_KEY, schema);
+            spaces.put(schema, next);
             return next;
         } catch (Exception failure) {
             try { drop(schema); } catch (Exception cleanup) { failure.addSuppressed(cleanup); }
@@ -137,6 +139,7 @@ class Workspaces {
 
     @Scheduled(fixedDelayString = "${servicedesk.workspace.cleanup-ms}")
     void cleanup() {
+        if (ownershipLost) return;
         List<Workspace> snapshot;
         synchronized (this) { snapshot = List.copyOf(spaces.values()); }
         for (Workspace space : snapshot) {
@@ -144,6 +147,7 @@ class Workspaces {
             try {
                 synchronized (this) {
                     if (spaces.get(space.schema) == space && expired(space, Instant.now())) {
+                        if (!ownerReady()) return;
                         drop(space.schema);
                         spaces.remove(space.schema);
                     }
@@ -151,6 +155,20 @@ class Workspaces {
             } finally {
                 space.lock.unlock();
             }
+        }
+    }
+
+    boolean ownerReady() {
+        Connection connection = ownership;
+        if (ownershipLost || connection == null) return false;
+        synchronized (connection) {
+            try {
+                if (connection.isValid(2)) return true;
+            } catch (SQLException unavailable) {
+                // A lost lease requires a process restart before schema maintenance can resume.
+            }
+            ownershipLost = true;
+            return false;
         }
     }
 

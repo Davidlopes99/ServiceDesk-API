@@ -53,3 +53,5 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 Um commit representa uma mudança realizada e verificada. Registrar autor efetivo, revisão de David quando ocorrer e assistência por IA quando usada. Nenhuma tarefa futura é marcada como concluída no planejamento.
 
 **18/12/2026 · M2 concluída.** 95 Java, 11 Vitest, 21 Playwright locais e teste complementar de paginação real com 22 técnicos. CI final aprovada com 24 Playwright, Testcontainers e Compose. Demonstração pública permanece aguardando decisão. [Resultados](M2.md)
+
+**18/12/2026 · M3A em andamento.** Espaços isolados por visitante, limites, experiência dos três papéis e testes locais implementados. Hospedagem avaliada conforme documentação; validação Linux com cgroups ainda em execução. M3B aguarda aprovação. [M3A](M3A.md)

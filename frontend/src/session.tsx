@@ -50,12 +50,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   async function demo(action: 'start' | 'reset' | 'role', role?: Role) {
+    setPending(true)
+    setError(null)
     api.reset()
-    await clearPrivateQueries(queryClient)
-    const current = await api.demo(action, role)
-    await clearPrivateQueries(queryClient)
-    setExpired(false)
-    setUser(current)
+    try {
+      await clearPrivateQueries(queryClient)
+      const current = await api.demo(action, role)
+      setExpired(false)
+      setUser(current)
+    } catch (failure) {
+      setError(failure)
+      throw failure
+    } finally {
+      setPending(false)
+    }
   }
 
   async function logout() {

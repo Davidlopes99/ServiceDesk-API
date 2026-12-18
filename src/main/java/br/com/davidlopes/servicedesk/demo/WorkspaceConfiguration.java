@@ -2,12 +2,15 @@ package br.com.davidlopes.servicedesk.demo;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.net.URI;
 import javax.sql.DataSource;
 
 import org.hibernate.context.spi.CurrentTenantIdentifierResolver;
 import org.hibernate.engine.jdbc.connections.spi.MultiTenantConnectionProvider;
 import org.springframework.boot.flyway.autoconfigure.FlywayMigrationStrategy;
 import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCustomizer;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
@@ -20,6 +23,11 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableScheduling
 class WorkspaceConfiguration {
     @Bean
+    HealthIndicator workspaceOwnershipHealth(Workspaces workspaces) {
+        return () -> workspaces.ownerReady() ? Health.up().build() : Health.down().build();
+    }
+
+    @Bean
     FlywayMigrationStrategy dedicatedDatabase(DataSource source, Environment environment) {
         return flyway -> {
             if (!environment.acceptsProfiles(Profiles.of("public-demo & !local & !demo-local & !provision-user")))
@@ -30,11 +38,27 @@ class WorkspaceConfiguration {
                 if (!result.next() || !result.getString(1).equals("servicedesk_public_demo")) {
                     throw new IllegalStateException("Workspace demo requires the dedicated servicedesk_public_demo database");
                 }
+                requireDirectConnection(connection.getMetaData().getURL(),
+                        environment.getProperty("servicedesk.workspace.allow-private-db", Boolean.class, false));
             } catch (SQLException error) {
                 throw new IllegalStateException("Cannot verify demo database", error);
             }
             flyway.migrate();
         };
+    }
+
+    private static void requireDirectConnection(String jdbcUrl, boolean privateCompose) {
+        URI uri = URI.create(jdbcUrl.substring("jdbc:".length()));
+        String host = uri.getHost();
+        if (host == null || host.contains("-pooler")) {
+            throw new IllegalStateException("Workspace isolation requires a direct PostgreSQL session");
+        }
+        if (host.equals("localhost") || host.equals("127.0.0.1") || (privateCompose && host.equals("db"))) return;
+        var modes = java.util.Arrays.stream((uri.getRawQuery() == null ? "" : uri.getRawQuery()).split("&"))
+                .filter(parameter -> parameter.startsWith("sslmode=")).toList();
+        if (!modes.equals(java.util.List.of("sslmode=verify-full"))) {
+            throw new IllegalStateException("External workspace PostgreSQL must verify TLS identity");
+        }
     }
 
     @Bean
@@ -58,6 +82,7 @@ class WorkspaceConfiguration {
             Connection connection = source.getConnection();
             try {
                 connection.setSchema(schema);
+                if (!schema.equals(connection.getSchema())) throw new SQLException("Tenant schema could not be selected");
                 return connection;
             } catch (SQLException failure) {
                 connection.close();

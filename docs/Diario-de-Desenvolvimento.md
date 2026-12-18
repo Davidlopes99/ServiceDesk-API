@@ -131,3 +131,7 @@ David aprovou o escopo e os critérios da busca de técnicos e solicitou a propo
 - A revisão final local 7176c63 aprovou 95 Java, 11 Vitest e 21 Playwright; a verificação complementar com 22 técnicos confirmou a paginação 20 + 2, o comportamento de seleção e uma única atribuição no banco real.
 
 - A CI final de 7176c63 terminou com sucesso em todas as etapas: 95 Java, 11 Vitest, 24 Playwright, Testcontainers PostgreSQL 17.12, persistência por recriação Compose e três corridas coerentes com SQL. [CI](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50280359379).
+
+## 18/12/2026 · M3A em andamento
+
+David aprovou a arquitetura de espaço isolado e os critérios de aceite. Codex implementou perfil de demonstração, seleção de papéis na sessão, schemas dedicados via Flyway e Hibernate, cotas e expiração, cenários fictícios, testes e medição em Linux. A validação local inicial aprovou 99 Java e 11 Vitest. A equipe verificou HTTPS Secure nos navegadores e identificou a necessidade de reduzir chamadas repetidas na troca de perfil. [M3A](M3A.md).

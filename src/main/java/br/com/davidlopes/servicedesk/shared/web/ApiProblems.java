@@ -34,6 +34,7 @@ public class ApiProblems {
         REGISTRATION_DISABLED(403, "Cadastro indisponível", "O cadastro está desabilitado neste ambiente."),
         NOT_FOUND(404, "Recurso inexistente", "O recurso solicitado está indisponível."),
         DEMO_LIMIT(429, "Limite da demonstração", "Aguarde ou reinicie a demonstração para continuar."),
+        DEMO_UNAVAILABLE(503, "Demonstração indisponível", "Tente novamente após a recuperação do serviço."),
         METHOD_NOT_ALLOWED(405, "Método não permitido", "Verifique o método HTTP da operação."),
         EMAIL_UNAVAILABLE(409, "E-mail indisponível", "Não foi possível cadastrar este e-mail."),
         TICKET_VERSION_CONFLICT(409, "Conflito no chamado",

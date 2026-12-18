@@ -1,5 +1,7 @@
 # ServiceDesk API
 
+The visitor workspace demo runs in a dedicated PostgreSQL database and serves three fictional roles. [M3A design, execution and hosting validation](docs/M3A.md).
+
 Administrators can search and select technicians by name. [M2 technician directory and public demo proposal](docs/M2.md) · [M1C browser and concurrency validation](docs/M1C.md)
 
 The React client lives in [frontend/](frontend). Use Node 24+, run `npm ci` and `npm run build` there, then package with `./mvnw -Pfrontend -DskipTests package`. The same Spring Boot process serves the SPA and API at [localhost:8080](http://127.0.0.1:8080). Use the `local` profile for HTTP development and the optional `demo-local` profile for fictional accounts. [Startup, design and test guide](docs/Frontend-Integration.md)
