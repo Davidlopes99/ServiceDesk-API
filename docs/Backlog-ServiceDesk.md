@@ -54,4 +54,4 @@ Um commit representa uma mudança realizada e verificada. Registrar autor efetiv
 
 **18/12/2026 · M2 concluída.** 95 Java, 11 Vitest, 21 Playwright locais e teste complementar de paginação real com 22 técnicos. CI final aprovada com 24 Playwright, Testcontainers e Compose. Demonstração pública permanece aguardando decisão. [Resultados](M2.md)
 
-**18/12/2026 · M3A em andamento.** Espaços isolados por visitante, limites, experiência dos três papéis e testes locais implementados. Hospedagem avaliada conforme documentação; validação Linux com cgroups ainda em execução. M3B aguarda aprovação. [M3A](M3A.md)
+**18/12/2026 · M3A concluída.** Espaços isolados, limites, três papéis, recuperação do lease e 138 testes aprovados na CI. Carga Linux de 1/5/10/20 visitantes dentro de 500 MB e 1 CPU; recomendação Railway Free + Neon Free. M3B aguarda aprovação e validação real da hospedagem. [M3A](M3A.md)
