@@ -134,4 +134,4 @@ David aprovou o escopo e os critérios da busca de técnicos e solicitou a propo
 
 ## 18/12/2026 · M3A em andamento
 
-David aprovou a arquitetura de espaço isolado e os critérios de aceite. Codex implementou perfil de demonstração, seleção de papéis na sessão, schemas dedicados via Flyway e Hibernate, cotas e expiração, cenários fictícios, testes e medição em Linux. A validação local inicial aprovou 99 Java e 11 Vitest. A equipe verificou HTTPS Secure nos navegadores e identificou a necessidade de reduzir chamadas repetidas na troca de perfil. [M3A](M3A.md).
+David aprovou a arquitetura de espaço isolado e os critérios de aceite. Codex implementou perfil de demonstração, seleção de papéis na sessão, schemas dedicados via Flyway e Hibernate, cotas e expiração, cenários fictícios, testes e medição em Linux. A validação local inicial aprovou 99 Java e 11 Vitest. Codex verificou HTTPS Secure nos navegadores e identificou a necessidade de reduzir chamadas repetidas na troca de perfil. [M3A](M3A.md).

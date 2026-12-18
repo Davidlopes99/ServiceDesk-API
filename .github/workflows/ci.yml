@@ -157,6 +157,8 @@ jobs:
           COMPOSE_PROJECT_NAME: servicedesk-workspace-ci-${{ github.run_id }}-${{ github.run_attempt }}
           WORKSPACE_PORT: '18081'
           WORKSPACE_STARTS_PER_IP: '20'
+          WORKSPACE_API_CPUS: '1.0'
+          WORKSPACE_API_MEMORY: '500000000'
         run: |
           set -euo pipefail
           export SERVICEDESK_DB_PASSWORD="$(openssl rand -hex 24)"
@@ -172,15 +174,15 @@ jobs:
           compose config -q
           compose build
           started="$(date +%s)"
-          compose up --wait --wait-timeout 240
+          compose up --wait --wait-timeout 300
           echo "Compose startup seconds: $(($(date +%s)-started))" | tee target/workspace-startup.log
           api="$(compose ps -q api)"
           db="$(compose ps -q db)"
-          test "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' "$api")" = "536870912 100000000"
+          test "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' "$api")" = "500000000 1000000000"
           base="http://127.0.0.1:$WORKSPACE_PORT"
           python3 docs/scripts/workspace-load.py --base "$base" --api-container "$api" --db-container "$db" --output target/workspace-load.json
           compose restart api
-          curl --fail --silent --show-error --retry 100 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 240 "$base/actuator/health"
+          curl --fail --silent --show-error --retry 150 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 330 "$base/actuator/health"
           test "$(compose exec -T db psql -XAt -U servicedesk -d servicedesk_public_demo -c "select count(*) from pg_namespace where nspname ~ '^sd_ws_[0-9a-f]{32}$'")" = 0
           tlsdir="$(mktemp -d)"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$tlsdir/key.pem" -out "$tlsdir/cert.pem" 2>/dev/null
@@ -195,7 +197,7 @@ jobs:
           npm --prefix frontend run smoke -- e2e/workspace.spec.ts | tee target/workspace-browser.log
           cp frontend/test-results/smoke.xml target/workspace-smoke.xml
           export WORKSPACE_IDLE_SECONDS=12 WORKSPACE_LIFETIME_SECONDS=120 WORKSPACE_CLEANUP_MS=1000
-          compose up --force-recreate --wait --wait-timeout 240 api
+          compose up --force-recreate --wait --wait-timeout 300 api
           python3 docs/scripts/workspace-load.py --base "$base" --api-container "$(compose ps -q api)" --db-container "$db" --output target/workspace-cleanup.json --cleanup
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()

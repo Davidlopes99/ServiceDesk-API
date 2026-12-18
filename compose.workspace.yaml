@@ -19,8 +19,8 @@ services:
 
   api:
     build: .
-    cpus: "0.1"
-    mem_limit: 512m
+    cpus: "${WORKSPACE_API_CPUS:-1.0}"
+    mem_limit: "${WORKSPACE_API_MEMORY:-500000000}"
     environment:
       SPRING_PROFILES_ACTIVE: public-demo,workspace-demo
       SERVER_ADDRESS: 0.0.0.0

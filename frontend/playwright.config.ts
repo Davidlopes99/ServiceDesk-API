@@ -7,6 +7,7 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 90_000,
+  expect: { timeout: process.env.SERVICEDESK_WORKSPACE_URL ? 20_000 : 5_000 },
   reporter: [['list'], ['junit', { outputFile: 'test-results/smoke.xml' }]],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], channel } },

@@ -32,12 +32,13 @@ def sample():
                     "cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.peak /sys/fs/cgroup/cpu.stat")
     lines = values.splitlines()
     cpu = dict(line.split() for line in lines[2:])
-    connections = docker("exec", args.db_container, "psql", "-XAt", "-U", "servicedesk",
+    db_metrics = docker("exec", args.db_container, "psql", "-XAt", "-U", "servicedesk",
                          "-d", "servicedesk_public_demo", "-c",
-                         "select count(*) from pg_stat_activity where datname=current_database() and pid<>pg_backend_pid()")
+                         "select count(*), pg_database_size(current_database()) from pg_stat_activity where datname=current_database() and pid<>pg_backend_pid()")
+    connections, database_bytes = map(int, db_metrics.split("|"))
     samples.append({"timestamp": time.monotonic(), "memory_bytes": int(lines[0]),
                     "peak_bytes": int(lines[1]), "cpu_usec": int(cpu["usage_usec"]),
-                    "connections": int(connections)})
+                    "connections": connections, "database_bytes": database_bytes})
 
 
 def monitor():
@@ -117,7 +118,11 @@ def stats(values):
             "p95_ms": ordered[max(0, (95 * len(ordered) + 99) // 100 - 1)], "max_ms": ordered[-1]}
 
 
-output = {"stages": [], "samples": samples}
+memory_limit, cpu_limit = map(int, docker("inspect", "-f",
+    "{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}", args.api_container).split())
+assert memory_limit > 0 and cpu_limit > 0
+output = {"stages": [], "samples": samples, "memory_limit_bytes": memory_limit,
+          "cpu_limit_nanocpus": cpu_limit}
 sample()
 thread = threading.Thread(target=monitor, daemon=True)
 thread.start()
@@ -157,6 +162,7 @@ try:
                      "workflow": stats([entry["ms"] for entry in new_timings if entry["path"] != "/demo/start"]),
                      "concurrent_list": stats([visitor.timings[snapshots[id(visitor)]]["ms"] for visitor in visitors]),
                      "max_memory_bytes": max(row["memory_bytes"] for row in samples[max(0, first_sample - 1):]),
+                     "max_database_bytes": max(row["database_bytes"] for row in samples[max(0, first_sample - 1):]),
                      "max_connections": max(row["connections"] for row in samples[max(0, first_sample - 1):])}
             output["stages"].append(stage)
             print(json.dumps(stage), flush=True)
@@ -177,4 +183,4 @@ finally:
     output["oom_killed"] = docker("inspect", "-f", "{{.State.OOMKilled}}", args.api_container) == "true"
     Path(args.output).write_text(json.dumps(output, indent=2), encoding="utf-8")
     assert not output["oom_killed"]
-    assert output["cgroup_peak_bytes"] < 512 * 1024 * 1024
+    assert output["cgroup_peak_bytes"] < memory_limit
