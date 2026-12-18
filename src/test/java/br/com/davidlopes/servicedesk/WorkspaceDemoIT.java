@@ -152,6 +152,29 @@ class WorkspaceDemoIT {
         }
     }
 
+    @Test
+    void lostDatabaseLeaseInvalidatesOldWorkspaceAndRecoversOnNextStart() throws Exception {
+        try (var old = new Visitor(); var fresh = new Visitor()) {
+            old.start();
+            String oldTicket = old.json(old.get("/tickets")).get("items").get(0).get("id").asText();
+            Integer pid = jdbc.queryForObject("""
+                    SELECT pid FROM pg_locks WHERE locktype='advisory' AND granted
+                    AND classid=1935962209 AND objid=31
+                    AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+                    """, Integer.class);
+            assertNotNull(pid);
+            assertEquals(Boolean.TRUE, jdbc.queryForObject("SELECT pg_terminate_backend(?)", Boolean.class, pid));
+            var health = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/actuator/health")).GET().build();
+            assertEquals(503, fresh.http.send(health, HttpResponse.BodyHandlers.ofString()).statusCode());
+            assertEquals(401, old.get("/tickets").statusCode());
+            fresh.start();
+            assertEquals(1, schemas());
+            assertEquals(404, fresh.get("/tickets/" + oldTicket).statusCode());
+            assertEquals(4, fresh.json(fresh.get("/tickets")).get("totalItems").asInt());
+            assertEquals(200, fresh.http.send(health, HttpResponse.BodyHandlers.ofString()).statusCode());
+        }
+    }
+
     private final class Visitor implements AutoCloseable {
         final HttpClient http = HttpClient.newHttpClient();
         String cookie, token, header;

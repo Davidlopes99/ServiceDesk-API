@@ -3,7 +3,9 @@ spring:
     hikari:
       schema: sd_demo_base
       maximum-pool-size: 5
-      minimum-idle: 1
+      minimum-idle: 0
+      idle-timeout: 60000
+      keepalive-time: 0
   flyway:
     default-schema: sd_demo_base
     schemas: sd_demo_base

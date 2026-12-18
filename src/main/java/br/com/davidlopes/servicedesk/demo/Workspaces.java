@@ -33,8 +33,9 @@ class Workspaces {
     private final Map<String, Workspace> spaces = new HashMap<>();
     private final ArrayDeque<Instant> starts = new ArrayDeque<>();
     private final Map<String, ArrayDeque<Instant>> addresses = new HashMap<>();
-    private Connection ownership;
+    private volatile Connection ownership;
     private volatile boolean ownershipLost;
+    private volatile Instant lastLeaseCheck = Instant.EPOCH;
 
     Workspaces(DataSource dataSource,
             @Value("${servicedesk.workspace.max-sessions}") int capacity,
@@ -56,24 +57,37 @@ class Workspaces {
 
     @PostConstruct
     void initialize() throws SQLException {
-        ownership = dataSource.getConnection();
-        try (var query = ownership.createStatement();
-                var result = query.executeQuery("SELECT current_database(), pg_try_advisory_lock(1935962209, 31)")) {
-            if (!result.next() || !result.getString(1).equals("servicedesk_public_demo") || !result.getBoolean(2)) {
-                throw new IllegalStateException("Dedicated demo database or exclusive instance unavailable");
+        Connection candidate = dataSource.getConnection();
+        try {
+            try (var query = candidate.createStatement();
+                    var result = query.executeQuery("SELECT current_database(), pg_try_advisory_lock(1935962209, 31)")) {
+                if (!result.next() || !result.getString(1).equals("servicedesk_public_demo") || !result.getBoolean(2)) {
+                    throw new IllegalStateException("Dedicated demo database or exclusive instance unavailable");
+                }
             }
+            List<String> old = new ArrayList<>();
+            try (var query = candidate.createStatement();
+                    var result = query.executeQuery("SELECT nspname FROM pg_namespace WHERE nspname ~ '^sd_ws_[0-9a-f]{32}$'")) {
+                while (result.next()) old.add(result.getString(1));
+            }
+            for (String schema : old) drop(schema);
+            spaces.clear();
+            ownership = candidate;
+            lastLeaseCheck = Instant.now();
+            ownershipLost = false;
+        } catch (SQLException | RuntimeException failure) {
+            discard(candidate);
+            throw failure;
         }
-        List<String> old = new ArrayList<>();
-        try (var query = ownership.createStatement();
-                var result = query.executeQuery("SELECT nspname FROM pg_namespace WHERE nspname ~ '^sd_ws_[0-9a-f]{32}$'")) {
-            while (result.next()) old.add(result.getString(1));
-        }
-        for (String schema : old) drop(schema);
     }
 
     @PreDestroy
     void close() throws SQLException {
         if (ownership != null) {
+            if (ownershipLost) {
+                discard(ownership);
+                return;
+            }
             try (var query = ownership.createStatement()) {
                 query.execute("SELECT pg_advisory_unlock(1935962209, 31)");
             } finally {
@@ -91,7 +105,9 @@ class Workspaces {
     }
 
     synchronized Workspace start(HttpSession session, String address, Workspace previous) {
-        if (!ownerReady()) throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_UNAVAILABLE);
+        if (!ownerReady() && !recoverOwnership()) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_UNAVAILABLE);
+        }
         if (get(session) != previous) throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
         Instant now = Instant.now();
         starts.removeIf(time -> !time.isAfter(now.minusSeconds(600)));
@@ -163,12 +179,46 @@ class Workspaces {
         if (ownershipLost || connection == null) return false;
         synchronized (connection) {
             try {
-                if (connection.isValid(2)) return true;
+                if (connection.isValid(2)) {
+                    lastLeaseCheck = Instant.now();
+                    return true;
+                }
             } catch (SQLException unavailable) {
                 // A lost lease requires a process restart before schema maintenance can resume.
             }
             ownershipLost = true;
             return false;
+        }
+    }
+
+    boolean requestLeaseReady() {
+        return !ownershipLost && (Instant.now().isBefore(lastLeaseCheck.plusSeconds(30)) || ownerReady());
+    }
+
+    private synchronized boolean recoverOwnership() {
+        if (ownerReady()) return true;
+        List<Workspace> locked = new ArrayList<>();
+        try {
+            for (Workspace workspace : spaces.values()) {
+                if (!workspace.lock.tryLock()) return false;
+                locked.add(workspace);
+            }
+            if (ownership != null) discard(ownership);
+            ownership = null;
+            initialize();
+            return true;
+        } catch (SQLException | RuntimeException unavailable) {
+            return false;
+        } finally {
+            for (Workspace workspace : locked) workspace.lock.unlock();
+        }
+    }
+
+    private void discard(Connection connection) {
+        try { connection.abort(Runnable::run); }
+        catch (SQLException alreadyClosed) { /* Closed or unavailable. */ }
+        finally {
+            try { connection.close(); } catch (SQLException alreadyClosed) { /* No reuse. */ }
         }
     }
 

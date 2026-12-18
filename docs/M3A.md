@@ -45,3 +45,18 @@ Após reduzir chamadas redundantes na troca de perfil e preservar a rota atual, 
 O limite padrão de 3 novas sessões/IP em 10 minutos recusou uma quarta criação mesmo com `X-Forwarded-For` forjado. O teste local interrompeu deliberadamente a conexão PostgreSQL que mantinha o advisory lock exclusivo, somente em banco descartável. O health retornou 503/DOWN, a sessão anterior recebeu 401 e uma tentativa de abertura recebeu 503. Após iniciar outro processo no mesmo banco, a consulta confirmou zero schemas de workspace órfãos.
 
 O banco de teste teve 9.893.555 bytes com três espaços semeados e 8.902.323 bytes após a remoção. A diferença observada foi 991.232 bytes, cerca de 0,315 MiB por espaço nessa amostra. Isso permite estimar apenas a ordem de grandeza do armazenamento lógico/materializado: 20 espaços semelhantes adicionariam cerca de 6,3 MiB, sem contar WAL, bloat de operações posteriores, índices adicionais, retenção de histórico e backups do provedor.
+
+## Medição efetiva do Render (perfil Linux de 0,1 CPU / 512 MiB)
+
+A CI [50296732186](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50296732186) mediu inicialização do Compose em 171 s; o benchmark passou em 1, 5, 10 e 20 visitantes, mas a suíte de navegador ainda usava seletores ambíguos. A revisão `d9fd64a` na [CI 50297740565](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50297740565) mediu novamente, com a tabela abaixo. Os 99 Java, 11 Vitest e 24 Playwright normais, Testcontainers, Compose e SQL de concorrência passaram antes da etapa de carga.
+
+| Visitantes ativos | P95 abertura (ms) | P95 operações (ms) | P95 listas simultâneas (ms) | Pico amostrado RAM (MiB) | Conexões máximas |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 19400,90 | 9799,97 | 698,45 | 270,3 | 3 |
+| 5 | 11502,47 | 2100,40 | 1498,27 | 271,4 | 5 |
+| 10 | 10603,15 | 4000,65 | 2793,93 | 274,8 | 5 |
+| 20 | 14797,02 | 5293,66 | 3993,09 | 280,0 | 5 |
+
+O pico total do cgroup foi 296.931.328 bytes (283,2 MiB), sem OOM. CPU média 0,0994 núcleos, praticamente todo o orçamento de 0,1 CPU. O 21º espaço recebeu 429. Inicialização do Compose 231 s. Na etapa posterior de reinício após a carga, a espera curl de aproximadamente 200 s terminou enquanto o Spring ainda inicializava. Portanto o benchmark Render provou capacidade de memória e operações de até 20 espaços, mas a revisão da CI não concluiu reinício e navegador nesse envelope. A lentidão de startup desaconselha Render como primeira escolha para um visitante de portfólio.
+
+A revisão `53c460d` mantém o mesmo produto e parametriza o ambiente de medição para testar Railway Free, usando 1 CPU e 500.000.000 bytes de RAM (conservador em relação a 0,5 GB), banco local dedicado 0,25 CPU / 1 GiB e comparação de latências. Para reproduzir Render, defina WORKSPACE_API_CPUS=0.1 e WORKSPACE_API_MEMORY=512m. O teste Railway inclui reinício, fluxo de navegador em HTTPS e expiração com tempos reduzidos explícitos. A escolha final depende dos resultados e da disponibilidade real na M3B.

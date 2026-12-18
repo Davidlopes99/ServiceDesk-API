@@ -66,7 +66,7 @@ class WorkspaceFilter extends OncePerRequestFilter {
             return;
         }
         try {
-            if (spaces.get(session) != workspace || spaces.expired(workspace, Instant.now())) {
+            if (spaces.get(session) != workspace || spaces.expired(workspace, Instant.now()) || !spaces.requestLeaseReady()) {
                 invalidate(session);
                 problems.write(request, response, ApiProblems.Kind.AUTHENTICATION_REQUIRED);
                 return;
