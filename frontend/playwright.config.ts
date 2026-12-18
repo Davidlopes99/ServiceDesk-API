@@ -15,7 +15,8 @@ export default defineConfig({
   ],
   use: {
     baseURL: process.env.SERVICEDESK_E2E_URL ?? 'http://127.0.0.1:8080',
-    actionTimeout: 10_000,
+    ignoreHTTPSErrors: Boolean(process.env.SERVICEDESK_WORKSPACE_URL),
+    actionTimeout: process.env.SERVICEDESK_WORKSPACE_URL ? 30_000 : 10_000,
     trace: 'off',
   },
 })
