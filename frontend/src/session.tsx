@@ -1,12 +1,12 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { ApiError, createApi } from './api'
-import type { User } from './types'
+import type { Role, User } from './types'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
 })
-type Session = { user: User | null; pending: boolean; expired: boolean; error: unknown; retry: () => void; login: (email: string, password: string) => Promise<void>; logout: () => Promise<void> }
+type Session = { user: User | null; pending: boolean; expired: boolean; error: unknown; retry: () => void; login: (email: string, password: string) => Promise<void>; logout: () => Promise<void>; demo: (action: 'start' | 'reset' | 'role', role?: Role) => Promise<void> }
 const SessionContext = createContext<Session | null>(null)
 let expireSession = () => {}
 export const api = createApi(() => expireSession())
@@ -49,6 +49,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(current)
   }
 
+  async function demo(action: 'start' | 'reset' | 'role', role?: Role) {
+    api.reset()
+    await clearPrivateQueries(queryClient)
+    const current = await api.demo(action, role)
+    await clearPrivateQueries(queryClient)
+    setExpired(false)
+    setUser(current)
+  }
+
   async function logout() {
     await api.logout()
     setUser(null)
@@ -63,7 +72,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }
 
   return <QueryClientProvider client={queryClient}>
-    <SessionContext.Provider value={{ user, pending, expired, error, retry, login, logout }}>{children}</SessionContext.Provider>
+    <SessionContext.Provider value={{ user, pending, expired, error, retry, login, logout, demo }}>{children}</SessionContext.Provider>
   </QueryClientProvider>
 }
 

@@ -47,10 +47,11 @@ class FrontendConfig implements WebMvcConfigurer {
 
     @GetMapping(value = "/app-config.json", produces = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Settings> appSettings() {
-        boolean demo = environment.acceptsProfiles(Profiles.of("local & demo-local & !public-demo"));
+        boolean workspace = environment.acceptsProfiles(Profiles.of("workspace-demo"));
+        boolean demo = workspace || environment.acceptsProfiles(Profiles.of("local & demo-local & !public-demo"));
         boolean registration = environment.getProperty("servicedesk.registration.enabled", Boolean.class, false);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Settings(registration, demo));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Settings(registration && !workspace, demo, workspace));
     }
 
-    record Settings(boolean registrationEnabled, boolean demo) {}
+    record Settings(boolean registrationEnabled, boolean demo, boolean workspace) {}
 }

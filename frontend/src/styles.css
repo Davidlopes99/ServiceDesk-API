@@ -97,6 +97,8 @@ textarea { resize: vertical; }
 .skip-link { position: fixed; z-index: 5; top: 4px; left: 8px; padding: 8px; background: var(--surface); clip-path: inset(50%); }
 .skip-link:focus { clip-path: none; }
 .demo-note { padding: 7px 11px; border-inline-start: 3px solid var(--brand); background: var(--accent-bg); color: var(--brand-strong); font-size: .83rem; margin-bottom: 20px; }
+.demo-actions { flex-wrap: wrap; }
+.demo-actions select { width: auto; max-width: 100%; }
 
 .page-heading { display: flex; gap: 14px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: 22px; }
 .page-heading > div { min-width: 0; }

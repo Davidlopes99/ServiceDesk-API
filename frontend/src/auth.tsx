@@ -44,7 +44,30 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
     }
   }
 
+  async function startDemo() {
+    setPending(true)
+    setError(null)
+    try { await session.demo('start'); navigate('/', { replace: true }) }
+    catch (failure) { setError(failure) }
+    finally { setPending(false) }
+  }
+
   if (session.user) return <Navigate to="/" replace />
+  if (config.isPending) return <main className="initial"><Loading /></main>
+  if (config.data?.workspace) return <main className="auth-shell">
+    <div className="auth-banner"><Brand /><div className="auth-motif" aria-hidden="true"><i /><i /><i /><i /></div></div>
+    <div className="auth-workspace">
+      <div className="auth-preferences"><Preferences /></div>
+      <div className="auth-form stack">
+        <h1>{t('tryDemo')}</h1>
+        <p className="muted">{t('workspaceIntro')}</p>
+        <ErrorNotice error={error} />
+        <button className="button primary" disabled={pending} onClick={() => void startDemo()}>
+          {t(pending ? 'saving' : 'startDemo')}<ArrowRight size={18} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </main>
   return <main className="auth-shell">
     <div className="auth-banner"><Brand /><div className="auth-motif" aria-hidden="true"><i /><i /><i /><i /></div></div>
     <div className="auth-workspace">

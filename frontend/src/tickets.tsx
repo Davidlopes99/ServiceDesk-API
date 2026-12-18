@@ -3,8 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, CheckCircle2, CircleDashed, Clock3, Inbox, Plus, Search } from 'lucide-react'
 import { useUi } from './i18n'
-import { api, useSession } from './session'
+import { api, useAppConfig, useSession } from './session'
 import { ErrorNotice, Field, FieldError, Loading, Pagination, Pill } from './shared'
+import { scenarios } from './demo-content'
 import { priorities, statuses, type Priority, type Status } from './types'
 
 const statusIcons = [Inbox, Clock3, CheckCircle2, CircleDashed]
@@ -135,7 +136,9 @@ export function TicketList() {
 }
 
 export function TicketOpen() {
-  const { t } = useUi()
+  const { t, locale } = useUi()
+  const config = useAppConfig()
+  const [scenario, setScenario] = useState(0)
   const navigate = useNavigate()
   const client = useQueryClient()
   const categories = useQuery({ queryKey: ['categories'], queryFn: categoryOptions })
@@ -170,10 +173,20 @@ export function TicketOpen() {
       {categories.isPending && <Loading />}
       <form className="stack" onSubmit={submit}>
         <ErrorNotice error={error} />
+        {config.data?.workspace ? <>
+          <Field label={t('title')}>{id => <select id={id} value={scenario}
+            onChange={event => setScenario(Number(event.target.value))}>
+            {scenarios[locale].map((item, index) => <option key={item.title} value={index}>{item.title}</option>)}
+          </select>}</Field>
+          <p>{scenarios[locale][scenario].description}</p>
+          <input type="hidden" name="title" value={scenarios[locale][scenario].title} />
+          <input type="hidden" name="description" value={scenarios[locale][scenario].description} />
+        </> : <>
         <Field label={t('title')}>{id => <><input id={id} name="title" required minLength={5} maxLength={120}
           onInput={event => event.currentTarget.setCustomValidity('')} /><FieldError error={error} name="title" /></>}</Field>
         <Field label={t('description')}>{id => <><textarea id={id} name="description" required rows={6} minLength={10} maxLength={4000}
           onInput={event => event.currentTarget.setCustomValidity('')} /><FieldError error={error} name="description" /></>}</Field>
+        </>}
         <div className="form-columns">
           <Field label={t('category')}>{id => <><select id={id} name="categoryId" required disabled={!categories.data} defaultValue="">
             <option value="" disabled>{t('chooseCategory')}</option>

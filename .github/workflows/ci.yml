@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -152,6 +152,46 @@ jobs:
             printf '%s status/version/assignments/comments/comment-events/closed-events %s\n' "$id" "$result"
           done < target/m1c-browser-races.tsv | tee target/m1c-postgres.log
           test "$(wc -l < target/m1c-postgres.log)" -eq 3
+      - name: Validate isolated workspaces with Linux hosting limits
+        env:
+          COMPOSE_PROJECT_NAME: servicedesk-workspace-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          WORKSPACE_PORT: '18081'
+          WORKSPACE_STARTS_PER_IP: '20'
+        run: |
+          set -euo pipefail
+          export SERVICEDESK_DB_PASSWORD="$(openssl rand -hex 24)"
+          compose() { docker compose -f compose.workspace.yaml "$@"; }
+          cleanup() {
+            status=$?
+            compose logs --no-color > target/workspace-compose.log 2>&1 || true
+            compose down --volumes --timeout 35 || status=1
+            exit "$status"
+          }
+          trap cleanup EXIT
+          compose config -q
+          compose build
+          started="$(date +%s)"
+          compose up --wait --wait-timeout 240
+          echo "Compose startup seconds: $(($(date +%s)-started))" | tee target/workspace-startup.log
+          api="$(compose ps -q api)"
+          db="$(compose ps -q db)"
+          test "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' "$api")" = "536870912 100000000"
+          base="http://127.0.0.1:$WORKSPACE_PORT"
+          python3 docs/scripts/workspace-load.py --base "$base" --api-container "$api" --db-container "$db" --output target/workspace-load.json
+          compose restart api
+          curl --fail --silent --show-error --retry 100 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 240 "$base/actuator/health"
+          test "$(compose exec -T db psql -XAt -U servicedesk -d servicedesk_public_demo -c "select count(*) from pg_namespace where nspname ~ '^sd_ws_[0-9a-f]{32}$'")" = 0
+          export SERVICEDESK_WORKSPACE_URL="$base"
+          export SERVICEDESK_E2E_URL="$base"
+          export SERVICEDESK_WORKSPACE_SHOTS="$PWD/target/workspace-screenshots"
+          mkdir -p "$SERVICEDESK_WORKSPACE_SHOTS"
+          # Preserve the normal 24-case report before Playwright writes the workspace report.
+          cp frontend/test-results/smoke.xml target/normal-smoke.xml
+          npm --prefix frontend run smoke -- e2e/workspace.spec.ts | tee target/workspace-browser.log
+          cp frontend/test-results/smoke.xml target/workspace-smoke.xml
+          export WORKSPACE_IDLE_SECONDS=12 WORKSPACE_LIFETIME_SECONDS=120 WORKSPACE_CLEANUP_MS=1000
+          compose up --force-recreate --wait --wait-timeout 240 api
+          python3 docs/scripts/workspace-load.py --base "$base" --api-container "$(compose ps -q api)" --db-container "$db" --output target/workspace-cleanup.json --cleanup
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
@@ -164,4 +204,9 @@ jobs:
             frontend/test-results/smoke.xml
             target/m1c-browser.log
             target/m1c-postgres.log
+            target/normal-smoke.xml
+            target/workspace-*.xml
+            target/workspace-*.log
+            target/workspace-*.json
+            target/workspace-screenshots/*.png
           if-no-files-found: ignore

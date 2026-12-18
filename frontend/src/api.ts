@@ -1,4 +1,4 @@
-import type { Account, AppConfig, Category, Comment, Event, Page, Registration, Ticket, TicketInput, TicketSummary, User } from './types'
+import type { Account, AppConfig, Category, Comment, Event, Page, Registration, Role, Ticket, TicketInput, TicketSummary, User } from './types'
 
 type Csrf = { token: string; headerName: string }
 type FieldIssue = { field: string; code: string; message: string }
@@ -103,6 +103,11 @@ export function createApi(expired: () => void) {
     async logout() {
       await post<void>('/auth/logout')
       await renew()
+    },
+    async demo(action: 'start' | 'reset' | 'role', role?: Role) {
+      const current = await post<User>('/demo/' + action, role ? { role } : undefined, action === 'start')
+      await renew()
+      return current
     },
     register: (input: Registration) => post<User>('/auth/register', input, true),
     categories: (signal?: AbortSignal) => get<Category[]>('/categories', signal),

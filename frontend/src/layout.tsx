@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { LayoutDashboard, List, LogOut, Menu, Moon, Plus, Sun } from 'lucide-react'
 import { useUi } from './i18n'
 import { useAppConfig, useSession } from './session'
 import { Brand, ErrorNotice } from './shared'
+import type { Role } from './types'
 
 export function Preferences() {
   const { t, theme, locale, toggleTheme, toggleLocale } = useUi()
@@ -17,7 +18,8 @@ export function Preferences() {
 
 export function Layout() {
   const { t } = useUi()
-  const { user, logout } = useSession()
+  const { user, logout, demo } = useSession()
+  const navigate = useNavigate()
   const config = useAppConfig()
   const location = useLocation()
   const main = useRef<HTMLElement>(null)
@@ -44,6 +46,16 @@ export function Layout() {
     setPending(true)
     setError(null)
     try { await logout() } catch (failure) { setError(failure) } finally { setPending(false) }
+  }
+
+  async function changeDemo(action: 'role' | 'reset', role?: Role) {
+    if (pending) return
+    if (action === 'reset' && !window.confirm(t('resetConfirm'))) return
+    setPending(true)
+    setError(null)
+    try { await demo(action, role); navigate('/', { replace: true }) }
+    catch (failure) { setError(failure) }
+    finally { setPending(false) }
   }
 
   function toggleMenu() {
@@ -75,7 +87,17 @@ export function Layout() {
       </div>
     </header>
     <main id="content" className="content" tabIndex={-1} ref={main}>
-      {config.data?.demo && <div className="demo-note">{t('demo')}</div>}
+      {config.data?.workspace ? <div className="demo-note stack">
+        <span>{t('workspaceNotice')}</span>
+        <div className="preferences demo-actions">
+          <label htmlFor="workspace-role">{t('demoRole')}</label>
+          <select id="workspace-role" value={current.role} disabled={pending}
+            onChange={event => void changeDemo('role', event.target.value as Role)}>
+            {(['REQUESTER', 'TECHNICIAN', 'ADMIN'] as const).map(role => <option key={role} value={role}>{t(role)}</option>)}
+          </select>
+          <button type="button" className="button quiet" disabled={pending} onClick={() => void changeDemo('reset')}>{t('resetDemo')}</button>
+        </div>
+      </div> : config.data?.demo && <div className="demo-note">{t('demo')}</div>}
       <ErrorNotice error={error} />
       <Outlet />
     </main>

@@ -4,10 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, History, MessageSquare } from 'lucide-react'
 import { isConflict, isMissing } from './api'
 import { useUi } from './i18n'
-import { api, useSession } from './session'
+import { api, useAppConfig, useSession } from './session'
 import { ErrorNotice, Field, FieldError, Loading, Pagination, Pill } from './shared'
 import { ticketActions, validUuid, type Event, type Ticket } from './types'
 import { TechnicianPicker } from './technician-picker'
+import { demoComments } from './demo-content'
 
 export function TicketDetail() {
   const { id = '' } = useParams()
@@ -26,7 +27,8 @@ function Unavailable() {
 }
 
 function TicketScreen({ id }: { id: string }) {
-  const { t, date } = useUi()
+  const { t, date, locale } = useUi()
+  const config = useAppConfig()
   const { user } = useSession()
   const client = useQueryClient()
   const closeDialog = useRef<HTMLDialogElement>(null)
@@ -119,8 +121,11 @@ function TicketScreen({ id }: { id: string }) {
             <Pagination page={commentPage} size={10} count={comments.data.totalItems} totalPages={comments.data.totalPages} onPage={setCommentPage} />
           </> : <p className="muted">{t('noComments')}</p>)}
           {actions.comment && <form className="stack comment-form" onSubmit={submitComment}>
-            <Field label={t('comment')}>{htmlId => <><textarea id={htmlId} value={body} onChange={event => setBody(event.target.value)}
-              required maxLength={4000} rows={3} aria-describedby={htmlId + '-count'} aria-invalid={invalidComment || undefined} />
+            <Field label={t('comment')}>{htmlId => <>{config.data?.workspace ? <select id={htmlId} value={body} onChange={event => setBody(event.target.value)} required>
+                <option value="">{t('chooseComment')}</option>
+                {demoComments[locale].map(item => <option key={item}>{item}</option>)}
+              </select> : <textarea id={htmlId} value={body} onChange={event => setBody(event.target.value)}
+              required maxLength={4000} rows={3} aria-describedby={htmlId + '-count'} aria-invalid={invalidComment || undefined} />}
               <small className={invalidComment ? 'field-error' : 'muted'} id={htmlId + '-count'}>{commentLength} / 2000</small>
               <FieldError name="body" error={error} message={invalidComment ? 'fieldInvalid' : undefined} /></>}</Field>
             <button className="button primary" disabled={pending || !comment || invalidComment}>{t('addComment')}</button>

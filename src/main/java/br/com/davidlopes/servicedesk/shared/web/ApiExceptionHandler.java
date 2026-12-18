@@ -36,7 +36,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ApiProblems.Failure.class)
     ResponseEntity<Object> expected(ApiProblems.Failure error, HttpServletRequest request) {
-        return response(problems.body(request, error.kind(), List.of()), new HttpHeaders());
+        var headers = new HttpHeaders();
+        if (error.kind() == ApiProblems.Kind.DEMO_LIMIT) headers.set("Retry-After", "60");
+        return response(problems.body(request, error.kind(), List.of()), headers);
     }
 
     @ExceptionHandler(Exception.class)

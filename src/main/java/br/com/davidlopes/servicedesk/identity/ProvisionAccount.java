@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import br.com.davidlopes.servicedesk.shared.web.ApiProblems;
 
 @Component
-@Profile("provision-user")
+@Profile("provision-user & !workspace-demo")
 class ProvisionAccount implements ApplicationRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(ProvisionAccount.class);

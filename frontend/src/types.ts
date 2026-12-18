@@ -18,7 +18,7 @@ export type Event = {
   kind: 'CREATED' | 'ASSIGNED' | 'STATUS_CHANGED' | 'COMMENT_ADDED'
   fromStatus: Status | null; toStatus: Status | null; assignee: Account | null; commentId: string | null
 }
-export type AppConfig = { registrationEnabled: boolean; demo: boolean }
+export type AppConfig = { registrationEnabled: boolean; demo: boolean; workspace?: boolean }
 export type TicketInput = { title: string; description: string; priority: Priority; categoryId: string }
 export type Registration = { displayName: string; email: string; password: string }
 

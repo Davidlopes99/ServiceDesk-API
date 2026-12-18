@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.davidlopes.servicedesk.demo.DemoContent;
+import br.com.davidlopes.servicedesk.demo.WorkspaceScope;
 import br.com.davidlopes.servicedesk.category.CategoryResponse;
 import br.com.davidlopes.servicedesk.category.CategoryService;
 import br.com.davidlopes.servicedesk.identity.AccountDirectory;
@@ -52,6 +54,9 @@ class TicketService {
     @Transactional
     public TicketResponse open(AccountPrincipal account, OpenTicketRequest request) {
         TicketAccessPolicy.requireRequester(account);
+        DemoContent.ticket(request.title(), request.description());
+        if (WorkspaceScope.active() && tickets.count() >= 5)
+            throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_LIMIT);
         CategoryResponse category = categories.require(request.categoryId());
         Ticket ticket = Ticket.open(account.id(), category.id(), request.title(), request.description(),
                 request.priority(), Instant.now());
@@ -126,6 +131,9 @@ class TicketService {
     public CommentResponse addComment(AccountPrincipal actor, UUID id, CreateCommentRequest request) {
         Ticket ticket = visibleTicket(actor, id);
         TicketAccessPolicy.requireCommenter(actor, ticket);
+        DemoContent.comment(request.body());
+        if (WorkspaceScope.active() && comments.countByTicketId(id) >= 10)
+            throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_LIMIT);
         try {
             ticket.requireOpenForComments();
         } catch (Ticket.StateConflict conflict) {

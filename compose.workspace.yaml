@@ -1,0 +1,51 @@
+name: servicedesk-workspace
+
+services:
+  db:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: servicedesk_public_demo
+      POSTGRES_USER: servicedesk
+      POSTGRES_PASSWORD: ${SERVICEDESK_DB_PASSWORD:?Define a disposable database password}
+    cpus: "${WORKSPACE_DB_CPUS:-0.25}"
+    mem_limit: 1g
+    volumes:
+      - workspace-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U servicedesk -d servicedesk_public_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    cpus: "0.1"
+    mem_limit: 512m
+    environment:
+      SPRING_PROFILES_ACTIVE: public-demo,workspace-demo
+      SERVER_ADDRESS: 0.0.0.0
+      SERVICEDESK_PORT: 8080
+      SERVICEDESK_DB_URL: jdbc:postgresql://db:5432/servicedesk_public_demo
+      SERVICEDESK_DB_USER: servicedesk
+      SERVICEDESK_DB_PASSWORD: ${SERVICEDESK_DB_PASSWORD:?Define a disposable database password}
+      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms64m -Xmx180m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k"
+      SERVICEDESK_WORKSPACE_MAX_SESSIONS: ${WORKSPACE_MAX_SESSIONS:-20}
+      SERVICEDESK_WORKSPACE_IDLE_SECONDS: ${WORKSPACE_IDLE_SECONDS:-1800}
+      SERVICEDESK_WORKSPACE_LIFETIME_SECONDS: ${WORKSPACE_LIFETIME_SECONDS:-3600}
+      SERVICEDESK_WORKSPACE_STARTS_PER_IP: ${WORKSPACE_STARTS_PER_IP:-3}
+      SERVICEDESK_WORKSPACE_CLEANUP_MS: ${WORKSPACE_CLEANUP_MS:-30000}
+    ports:
+      - "127.0.0.1:${WORKSPACE_PORT:-18081}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--max-time", "4", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 140s
+    stop_grace_period: 30s
+
+volumes:
+  workspace-data:
