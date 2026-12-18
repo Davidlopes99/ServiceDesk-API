@@ -69,3 +69,17 @@ it.each([200, 401])('ignores a late %s from the previous session', async (status
   await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
   expect(expired).not.toHaveBeenCalled()
 })
+
+it('encodes technician search literally and forwards paging and cancellation', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(json({ items: [], page: 2, totalItems: 0 }))
+  vi.stubGlobal('fetch', fetch)
+  const controller = new AbortController()
+  await createApi(vi.fn()).technicians('Ana %_ & José', 2, controller.signal)
+  const [path, options] = fetch.mock.calls[0]
+  const url = new URL(path, 'http://localhost')
+  expect(url.pathname).toBe('/api/v1/administration/technicians')
+  expect(url.searchParams.get('q')).toBe('Ana %_ & José')
+  expect(url.searchParams.get('page')).toBe('2')
+  expect(url.searchParams.get('size')).toBe('20')
+  expect(options.signal).toBe(controller.signal)
+})

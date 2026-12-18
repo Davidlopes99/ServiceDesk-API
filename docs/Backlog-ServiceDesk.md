@@ -38,9 +38,9 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 | E7 | Essencial | Comentários e integridade do agregado | `ticket/Comment.java`, `V3__comments.sql`, controllers e repositórios, `TicketCommentIT.java` | T04, T05, T09 e T12 passam incluindo concorrência com fechamento. |
 | E8 | Essencial | OpenAPI, dados fictícios, logs, CI e documentação de execução | `config/OpenApiConfig.java`, `demo/`, `README.md`, `.github/workflows/ci.yml` | Rodar T11 e T13. Ter README com arquitetura, roteiro dos três perfis, limites e instruções para repetir os testes. Exportar o contrato OpenAPI a partir da mesma aplicação, para leitura sem executar a demo. Revisar dados, segredos e licença antes da eventual publicação. |
 | M1 | Melhoria | Interface simples na mesma origem e vídeo | `static/` ou módulo visual pequeno, documentação | Demonstra abrir, assumir, comentar, resolver e encerrar. Funciona com teclado e identifica dados de demonstração. |
-| M2 | Melhoria | Categorias editáveis, alteração de prioridade e reatribuição | DTOs, serviços, migrations e testes do fluxo | Somente perfis autorizados fazem mudanças. Histórico registra antes e depois. Novas regras preservam isolamento. |
+| M2 | Melhoria | Busca administrativa de técnicos e proposta de demonstração | Diretório, seletor, testes e [M2](M2.md) | Busca paginada, projeção mínima e atribuição autorizada; proposta pública sujeita a aprovação. |
 | M3 | Melhoria | Hospedagem gratuita separada | Configuração de deploy em repositório próprio | Verificar HTTPS, TLS do banco, limite de recursos, persistência, custo zero e ausência de impacto nos outros projetos. |
-| F1 | Expansão futura | Reabertura, cancelamento, SLA, notificações e anexos | A definir | Aprovar a necessidade e o modelo de segurança de cada recurso antes de alterar a máquina de estados. |
+| F1 | Expansão futura | Categorias editáveis, alteração de prioridade, reatribuição, reabertura, cancelamento, SLA, notificações e anexos | A definir | Aprovar a necessidade e o modelo de segurança de cada recurso antes de alterar a máquina de estados. |
 | F2 | Expansão futura | Organizações múltiplas, login federado e recuperação de senha | A definir | Exigir isolamento entre organizações e revisão de identidade antes de ampliar o escopo. |
 
 ## Marcos de revisão

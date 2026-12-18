@@ -1,4 +1,4 @@
-import type { AppConfig, Category, Comment, Event, Page, Registration, Ticket, TicketInput, TicketSummary, User } from './types'
+import type { Account, AppConfig, Category, Comment, Event, Page, Registration, Ticket, TicketInput, TicketSummary, User } from './types'
 
 type Csrf = { token: string; headerName: string }
 type FieldIssue = { field: string; code: string; message: string }
@@ -106,6 +106,8 @@ export function createApi(expired: () => void) {
     },
     register: (input: Registration) => post<User>('/auth/register', input, true),
     categories: (signal?: AbortSignal) => get<Category[]>('/categories', signal),
+    technicians: (q: string, page: number, signal?: AbortSignal) =>
+      get<Page<Account>>('/administration/technicians?' + new URLSearchParams({ q, page: String(page), size: '20' }), signal),
     tickets: (filters: URLSearchParams, signal?: AbortSignal) => get<Page<TicketSummary>>('/tickets?' + filters, signal),
     ticket: (id: string, signal?: AbortSignal) => get<Ticket>(ticketPath(id), signal),
     open: (body: TicketInput) => post<Ticket>('/tickets', body),

@@ -1,6 +1,6 @@
 # ServiceDesk API
 
-The M1C guide records the browser matrix, session and concurrency validation, and proposals for technician lookup and an isolated public demo. [M1C validation and publication preparation](docs/M1C.md)
+Administrators can search and select technicians by name. [M2 technician directory and public demo proposal](docs/M2.md) · [M1C browser and concurrency validation](docs/M1C.md)
 
 The React client lives in [frontend/](frontend). Use Node 24+, run `npm ci` and `npm run build` there, then package with `./mvnw -Pfrontend -DskipTests package`. The same Spring Boot process serves the SPA and API at [localhost:8080](http://127.0.0.1:8080). Use the `local` profile for HTTP development and the optional `demo-local` profile for fictional accounts. [Startup, design and test guide](docs/Frontend-Integration.md)
 

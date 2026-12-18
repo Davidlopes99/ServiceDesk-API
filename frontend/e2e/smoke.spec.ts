@@ -96,7 +96,7 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
   await expect(page.getByText(title)).toHaveCount(0)
 
   await login(page, technician, password)
-  const technicianId = await page.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()).id as string)
+  const technicianAccount = await page.evaluate(async () => (await (await fetch('/api/v1/auth/me')).json()) as { id: string; displayName: string })
   await page.goto('/tickets')
   await expect(page.getByRole('link', { name: title })).toBeVisible()
   await audit(page)
@@ -113,10 +113,12 @@ test('real browser workflow, roles, pages and accessibility on the packaged appl
 
   await login(page, admin, password)
   await page.goto(ticketPath)
-  await expect(page.getByLabel('UUID da conta técnica')).toBeVisible()
+  await expect(page.getByLabel('Técnico responsável')).toBeEnabled()
   await audit(page)
+  await page.getByLabel('Pesquisar técnico por nome').fill(technicianAccount.displayName)
+  await expect(page.getByLabel('Técnico responsável').locator(`option[value="${technicianAccount.id}"]`)).toContainText(technicianAccount.displayName)
+  await page.getByLabel('Técnico responsável').selectOption(technicianAccount.id)
   await capture(page, '07-administracao')
-  await page.getByLabel('UUID da conta técnica').fill(technicianId)
   await page.getByRole('button', { name: 'Atribuir técnico' }).click()
   await expect(page.getByText('Atribuiu o chamado')).toBeVisible()
   await logout(page)

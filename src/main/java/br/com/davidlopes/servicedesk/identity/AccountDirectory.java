@@ -7,6 +7,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.davidlopes.servicedesk.shared.web.ApiProblems;
@@ -43,5 +45,16 @@ public class AccountDirectory {
             throw new ApiProblems.Failure(ApiProblems.Kind.VALIDATION_ERROR);
         }
         return new AccountSummary(user.id(), user.displayName());
+    }
+
+    @Transactional(readOnly = true)
+    TechnicianPage listTechnicians(AccountPrincipal account, TechnicianQuery query) {
+        if (account.role() != Role.ADMIN) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
+        }
+        var result = users.findByRoleAndDisplayNameContainingIgnoreCase(Role.TECHNICIAN, query.q(),
+                PageRequest.of(query.page(), query.size(), Sort.by("displayName", "id")));
+        return new TechnicianPage(result.getContent(), result.getNumber(), result.getSize(),
+                result.getTotalElements(), result.getTotalPages());
     }
 }

@@ -351,13 +351,17 @@ export const translations = {
     "Assign technician"
   ],
   "assigneeId": [
-    "UUID da conta técnica",
-    "Technician account UUID"
+    "Técnico responsável",
+    "Assigned technician"
   ],
   "assigneeHelp": [
-    "Informe o UUID de uma conta técnica conhecida.",
-    "Enter the UUID of a known technician account."
+    "Escolha um técnico para assumir este chamado.",
+    "Choose a technician to take ownership of this ticket."
   ],
+  "searchTechnician": ["Pesquisar técnico por nome", "Search technician by name"],
+  "chooseTechnician": ["Selecione um técnico", "Select a technician"],
+  "noTechnicians": ["Nenhum técnico encontrado.", "No technicians found."],
+  "technicianSearchHint": ["Digite pelo menos dois caracteres para pesquisar.", "Enter at least two characters to search."],
   "badUuid": [
     "Informe um UUID válido.",
     "Enter a valid UUID."

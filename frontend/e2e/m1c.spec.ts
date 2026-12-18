@@ -290,6 +290,44 @@ test('a stale transition refreshes the ticket and preserves the comment draft', 
 })
 
 const restored = process.env.SERVICEDESK_E2E_RESTORED_TICKET
+
+test('technician search is administrative and clears a selection when the search changes', async ({ page, browser, baseURL }) => {
+  await requester(page)
+  const [ticket] = await fixture(page, 'Seleção M2 ' + randomUUID().slice(0, 8))
+  expect((await page.request.get(api + '/administration/technicians')).status()).toBe(403)
+  const tech = await authenticated(browser, baseURL!, technician)
+  const supervisor = await authenticated(browser, baseURL!, admin)
+  try {
+    expect((await tech.page.request.get(api + '/administration/technicians')).status()).toBe(403)
+    const me = await (await tech.page.request.get(api + '/auth/me')).json()
+    const response = await supervisor.page.request.get(api + '/administration/technicians?size=1&page=0')
+    expect(response.status()).toBe(200)
+    const result = await response.json()
+    expect(result.items).toHaveLength(1)
+    expect(Object.keys(result.items[0]).sort()).toEqual(['displayName', 'id'])
+    expect(result.totalItems).toBeGreaterThanOrEqual(2)
+    await supervisor.page.goto(ticket.path)
+    const search = supervisor.page.getByLabel('Pesquisar técnico por nome')
+    const select = supervisor.page.getByLabel('Técnico responsável')
+    const assign = supervisor.page.getByRole('button', { name: 'Atribuir técnico' })
+    await search.fill(me.displayName)
+    await expect(select.locator(`option[value="${me.id}"]`)).toContainText(me.displayName)
+    await select.selectOption(me.id)
+    await expect(assign).toBeEnabled()
+    await search.fill('Inexistente ' + randomUUID())
+    await expect(assign).toBeDisabled()
+    await expect(supervisor.page.getByText('Nenhum técnico encontrado.')).toBeVisible()
+    await search.fill(me.displayName)
+    await expect(select.locator(`option[value="${me.id}"]`)).toContainText(me.displayName)
+    await expect(assign).toBeDisabled()
+    await select.selectOption(me.id)
+    await assign.click()
+    await expect(supervisor.page.getByText('Atribuiu o chamado')).toBeVisible()
+    await tech.page.goto(ticket.path)
+    await expect(tech.page.getByRole('button', { name: 'Marcar como resolvido' })).toBeVisible()
+  } finally { await Promise.all([tech.context.close(), supervisor.context.close()]) }
+})
+
 if (restored) {
   test('reads the same closed ticket and audit history after Compose recreated both containers', async ({ page }) => {
     await login(page, 'smoke-requester@example.invalid')

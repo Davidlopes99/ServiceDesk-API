@@ -123,3 +123,7 @@ David autorizou a criação privada condicionada ao uso sem cobrança. Codex con
 - Durante uma tentativa local, a porta de uma prévia anterior ainda estava ocupada. Alguns registros fictícios foram criados ali pela suíte. A validação final usou a porta 18089 e um banco novo, com testes e captura próprios.
 - A melhoria de atribuição pelo nome e a demonstração pública isolada foram descritas para revisão de David. [Validação, decisões e propostas](M1C.md)
 - A revisão final `87f4732` passou com 10 Vitest, 92 Java e 21 Playwright. A CI comprovou a persistência no Compose e comparou com PostgreSQL os resultados das três disputas dos navegadores. [Execução final](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50119803247)
+
+## 18/12/2026 · M2
+
+David aprovou o escopo e os critérios da busca de técnicos e solicitou a proposta de demonstração antes de qualquer implantação. Codex implementou a consulta ADMIN, a projeção, o seletor React e os testes. A ocorrência da M1C foi examinada sem remover dados. [Arquitetura, proposta e evidências](M2.md).

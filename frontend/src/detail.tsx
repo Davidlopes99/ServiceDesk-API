@@ -7,6 +7,7 @@ import { useUi } from './i18n'
 import { api, useSession } from './session'
 import { ErrorNotice, Field, FieldError, Loading, Pagination, Pill } from './shared'
 import { ticketActions, validUuid, type Event, type Ticket } from './types'
+import { TechnicianPicker } from './technician-picker'
 
 export function TicketDetail() {
   const { id = '' } = useParams()
@@ -33,7 +34,6 @@ function TicketScreen({ id }: { id: string }) {
   const [commentPage, setCommentPage] = useState(0)
   const [historyPage, setHistoryPage] = useState(0)
   const [body, setBody] = useState('')
-  const [assignee, setAssignee] = useState('')
   const [error, setError] = useState<unknown>(null)
   const [lost, setLost] = useState(false)
   const [pending, setPending] = useState(false)
@@ -142,18 +142,8 @@ function TicketScreen({ id }: { id: string }) {
           <h2>{t('actions')}</h2>
           {actions.assign && user.role === 'TECHNICIAN' && <button className="button primary" disabled={pending}
             onClick={() => void run(() => api.assign(id))}>{t('assignSelf')}</button>}
-          {actions.assign && user.role === 'ADMIN' && <form className="stack" onSubmit={event => {
-            event.preventDefault()
-            if (validUuid(assignee.trim())) void run(() => api.assign(id, assignee.trim()))
-          }}>
-            <Field label={t('assigneeId')}>{htmlId => <>
-              <input id={htmlId} value={assignee} maxLength={36} required onChange={event => setAssignee(event.target.value)}
-                aria-describedby={htmlId + '-help'} />
-              <small id={htmlId + '-help'} className="muted">{t(assignee && !validUuid(assignee) ? 'badUuid' : 'assigneeHelp')}</small>
-              <FieldError name="assigneeId" error={error} />
-            </>}</Field>
-            <button className="button primary" disabled={pending || !validUuid(assignee.trim())}>{t('assign')}</button>
-          </form>}
+          {actions.assign && user.role === 'ADMIN' && <TechnicianPicker pending={pending} error={error}
+            onAssign={assigneeId => { void run(() => api.assign(id, assigneeId)) }} />}
           {actions.resolve && <button className="button primary" disabled={pending}
             onClick={() => void run(() => api.transition(id, 'RESOLVED'))}><Check size={17} />{t('resolve')}</button>}
           {actions.close && <button ref={closeTrigger} className="button primary" disabled={pending}

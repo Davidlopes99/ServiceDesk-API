@@ -17,3 +17,5 @@
 Os documentos por etapa preservam os resultados observados nas execuções originais. A [revisão E8](Revisao-E8.md) registra a nova regressão e suas limitações.
 
 Os resultados posteriores do Docker, Testcontainers e do runner Linux ficam no [relatório de infraestrutura](Validacao-Infraestrutura.md).
+
+- [M2 — seleção administrativa e proposta pública](M2.md): [testes de integração](../src/test/java/br/com/davidlopes/servicedesk/TechnicianDirectoryIT.java) e [seletor React](../frontend/src/technician-picker.tsx).

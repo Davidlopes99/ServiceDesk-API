@@ -19,7 +19,7 @@ Os cinco endpoints de `/auth` e o health estão implementados. A E3 disponibiliz
 | POST `/auth/login` | Público com CSRF | Form URL-encoded `email` e `password` | 204, cookie de sessão | 400 campos ausentes/inválidos, 401 credenciais inválidas, 403 CSRF, 415 |
 | POST `/auth/logout` | Autenticado com CSRF | — | 204, sessão invalidada | 401, 403 |
 | GET `/auth/me` | Autenticado | — | 200, `{id,displayName,role}` | 401 |
-| GET `/categories` | Autenticado | — | 200, lista `[{id,slug,name}]` | 401 |
+| GET `/administration/technicians` | ADMIN | `q`, `page`, `size` opcionais | 200, página de {id,displayName}, sem cache | 400, 401, 403 | | Autenticado | — | 200, lista `[{id,slug,name}]` | 401 |
 | POST `/tickets` | Solicitante | `{title,description,priority,categoryId}` | 201, `Location` e detalhe | 400, 401, 403, 404 categoria inexistente, 415 |
 | GET `/tickets` | Autenticado | `page`, `size`, `q`, `status`, `priority`, `categoryId` opcionais | 200, lista paginada dentro do escopo | 400, 401 |
 | GET `/tickets/{ticketId}` | Autenticado com visibilidade | — | 200, detalhe | 400, 401, 404 |

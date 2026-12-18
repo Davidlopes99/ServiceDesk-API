@@ -27,7 +27,7 @@ No banco descartável, leia a senha com `$env:SERVICEDESK_DEMO_PASSWORD = Read-H
 | Técnico | `technician-one@servicedesk.invalid`, `technician-two@servicedesk.invalid` |
 | Administrador | `administrator@servicedesk.invalid` |
 
-Cada conta entra pelo fluxo real. Para exercitar a atribuição administrativa, entre com o técnico em outro contexto de navegador e obtenha o próprio `id` em `/api/v1/auth/me`. A interface pede esse UUID porque o backend atual oferece atribuição, sem um endpoint de busca de técnicos.
+Cada conta entra pelo fluxo real. Atribua um chamado como administrador usando a busca por nome e o seletor paginado. A API administrativa retorna apenas UUID e nome; o servidor revalida o papel durante a atribuição. [Detalhes M2](M2.md)
 
 ## Design e estrutura
 

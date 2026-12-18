@@ -85,6 +85,12 @@ class OpenApiConfig {
             addSecurityRoutes(api);
             describe(paths.get(API + "/categories").getGet(), "listCategories", "List reference categories",
                     200, true, false, 401);
+            Operation technicians = paths.get(API + "/administration/technicians").getGet();
+            describe(technicians, "listTechnicians", "List technician names and identifiers as administrator",
+                    200, true, false, 400, 401, 403);
+            pagination(technicians);
+            technicians.setDescription(technicians.getDescription()
+                    + " Search q: empty or 2–80 characters after trimming, case-insensitive literal name substring.");
             Operation open = paths.get(TICKETS).getPost();
             describe(open, "openTicket", "Open a ticket as a requester", 201, true, true, 400, 401, 403, 404, 415);
             open.getResponses().get("201").addHeaderObject("Location", new Header().schema(new StringSchema()));
