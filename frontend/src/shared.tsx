@@ -24,7 +24,7 @@ export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => vo
   return <div className="notice error" role="alert"><CircleAlert size={18} aria-hidden="true" /><div>
     <p>{t((problem?.code && errors[problem.code]) || 'requestFailed')}</p>
     {problem && problem.status >= 500 && problem.problem.requestId && <small>{problem.problem.requestId}</small>}
-    {retry && <button className="button quiet" onClick={retry}>{t('retry')}</button>}
+    {retry && <button type="button" className="button quiet" onClick={retry}>{t('retry')}</button>}
   </div></div>
 }
 
@@ -51,9 +51,9 @@ export function Pagination({ page, totalPages, count, size, onPage, pending = fa
   const atLimit = (page + 1) * size > 10000 && page + 1 < totalPages
   return <div className="pagination">
     <span>{number(count)} {t(count === 1 ? 'item' : 'items')}{atLimit && <small>{t('pageLimit')}</small>}</span>
-    <div><button className="button quiet" disabled={pending || page === 0} onClick={() => onPage(page - 1)}>{t('previous')}</button>
+    <div><button type="button" className="button quiet" disabled={pending || page === 0} onClick={() => onPage(page - 1)}>{t('previous')}</button>
       <span aria-live="polite">{t('page')} {page + 1} / {Math.max(1, totalPages)}</span>
-      <button className="button quiet" disabled={pending || atLimit || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>{t('next')}</button></div>
+      <button type="button" className="button quiet" disabled={pending || atLimit || page + 1 >= totalPages} onClick={() => onPage(page + 1)}>{t('next')}</button></div>
   </div>
 }
 
