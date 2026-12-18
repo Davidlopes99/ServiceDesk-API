@@ -51,3 +51,5 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 4. **Preparação pública.** E8. Validar build com checkout limpo, Compose, OpenAPI, testes, dados e README. Qualquer publicação obedece à aprovação da etapa, ao histórico verdadeiro e à revisão do conteúdo.
 
 Um commit representa uma mudança realizada e verificada. Registrar autor efetivo, revisão de David quando ocorrer e assistência por IA quando usada. Nenhuma tarefa futura é marcada como concluída no planejamento.
+
+**18/12/2026 · M2 concluída.** 95 Java, 11 Vitest, 21 Playwright locais e teste complementar de paginação real com 22 técnicos. CI final aprovada com 24 Playwright, Testcontainers e Compose. Demonstração pública permanece aguardando decisão. [Resultados](M2.md)

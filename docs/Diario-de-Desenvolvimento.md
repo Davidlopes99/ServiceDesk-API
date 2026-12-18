@@ -127,3 +127,7 @@ David autorizou a criação privada condicionada ao uso sem cobrança. Codex con
 ## 18/12/2026 · M2
 
 David aprovou o escopo e os critérios da busca de técnicos e solicitou a proposta de demonstração antes de qualquer implantação. Codex implementou a consulta ADMIN, a projeção, o seletor React e os testes. A ocorrência da M1C foi examinada sem remover dados. [Arquitetura, proposta e evidências](M2.md).
+
+- A revisão final local 7176c63 aprovou 95 Java, 11 Vitest e 21 Playwright; a verificação complementar com 22 técnicos confirmou a paginação 20 + 2, o comportamento de seleção e uma única atribuição no banco real.
+
+- A CI final de 7176c63 terminou com sucesso em todas as etapas: 95 Java, 11 Vitest, 24 Playwright, Testcontainers PostgreSQL 17.12, persistência por recriação Compose e três corridas coerentes com SQL. [CI](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50280359379).
