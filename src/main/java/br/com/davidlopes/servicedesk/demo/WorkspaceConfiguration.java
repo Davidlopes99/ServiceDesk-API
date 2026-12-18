@@ -24,7 +24,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 class WorkspaceConfiguration {
     @Bean
     HealthIndicator workspaceOwnershipHealth(Workspaces workspaces) {
-        return () -> workspaces.ownerReady() ? Health.up().build() : Health.down().build();
+        return () -> workspaces.healthy() ? Health.up().build() : Health.down().build();
     }
 
     @Bean

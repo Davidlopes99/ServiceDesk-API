@@ -73,6 +73,29 @@ class WorkspaceDemoIT {
         return jdbc.queryForObject("SELECT count(*) FROM pg_namespace WHERE nspname ~ '^sd_ws_[0-9a-f]{32}$'", Integer.class);
     }
 
+    private int ownershipLocks() {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM pg_locks WHERE locktype='advisory' AND granted
+                AND classid=1935962209 AND objid=31
+                AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+                """, Integer.class);
+    }
+
+    @Test
+    void releasesIdleDatabaseLeaseAndReacquiresForNextVisitor() throws Exception {
+        try (var first = new Visitor(); var second = new Visitor()) {
+            first.start();
+            assertEquals(1, ownershipLocks());
+            for (int i = 0; i < 60 && (schemas() != 0 || ownershipLocks() != 0); i++) Thread.sleep(200);
+            assertEquals(0, schemas());
+            assertEquals(0, ownershipLocks());
+            assertEquals(401, first.get("/tickets").statusCode());
+            second.start();
+            assertEquals(1, ownershipLocks());
+            assertEquals(4, second.json(second.get("/tickets")).get("totalItems").asInt());
+        }
+    }
+
     @Test
     void twoVisitorsHaveIndependentRolesTicketsCommentsHistoryAndDirectory() throws Exception {
         try (var a = new Visitor(); var b = new Visitor(); var blocked = new Visitor()) {

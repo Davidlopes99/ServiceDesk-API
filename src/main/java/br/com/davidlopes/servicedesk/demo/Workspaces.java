@@ -56,6 +56,11 @@ class Workspaces {
     }
 
     @PostConstruct
+    void bootstrap() throws SQLException {
+        initialize();
+        releaseIdleOwnership();
+    }
+
     void initialize() throws SQLException {
         Connection candidate = dataSource.getConnection();
         try {
@@ -82,7 +87,7 @@ class Workspaces {
     }
 
     @PreDestroy
-    void close() throws SQLException {
+    synchronized void close() throws SQLException {
         if (ownership != null) {
             if (ownershipLost) {
                 discard(ownership);
@@ -96,6 +101,22 @@ class Workspaces {
         }
     }
 
+    private synchronized void releaseIdleOwnership() {
+        if (!spaces.isEmpty() || ownershipLost || ownership == null) return;
+        Connection connection = ownership;
+        try {
+            try (var query = connection.createStatement()) {
+                query.execute("SELECT pg_advisory_unlock(1935962209, 31)");
+            }
+            connection.close();
+        } catch (SQLException unavailable) {
+            discard(connection);
+        } finally {
+            ownership = null;
+            lastLeaseCheck = Instant.EPOCH;
+        }
+    }
+
     synchronized Workspace get(HttpSession session) {
         if (session == null || ownershipLost) return null;
         Object key;
@@ -105,9 +126,6 @@ class Workspaces {
     }
 
     synchronized Workspace start(HttpSession session, String address, Workspace previous) {
-        if (!ownerReady() && !recoverOwnership()) {
-            throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_UNAVAILABLE);
-        }
         if (get(session) != previous) throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
         Instant now = Instant.now();
         starts.removeIf(time -> !time.isAfter(now.minusSeconds(600)));
@@ -117,6 +135,13 @@ class Workspaces {
         if ((previous == null && spaces.size() >= capacity) || starts.size() >= 20
                 || (times != null && times.size() >= startsPerIp)) {
             throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_LIMIT);
+        }
+        if (!ownerReady() && !recoverOwnership()) {
+            throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_UNAVAILABLE);
+        }
+        if (get(session) != previous) {
+            releaseIdleOwnership();
+            throw new ApiProblems.Failure(ApiProblems.Kind.ACCESS_DENIED);
         }
         starts.add(now);
         addresses.computeIfAbsent(address, key -> new ArrayDeque<>()).add(now);
@@ -135,6 +160,7 @@ class Workspaces {
             return next;
         } catch (Exception failure) {
             try { drop(schema); } catch (Exception cleanup) { failure.addSuppressed(cleanup); }
+            releaseIdleOwnership();
             throw new IllegalStateException("Could not prepare demo workspace", failure);
         }
     }
@@ -172,9 +198,14 @@ class Workspaces {
                 space.lock.unlock();
             }
         }
+        releaseIdleOwnership();
     }
 
-    boolean ownerReady() {
+    synchronized boolean healthy() {
+        return (spaces.isEmpty() && ownership == null && !ownershipLost) || ownerReady();
+    }
+
+    synchronized boolean ownerReady() {
         Connection connection = ownership;
         if (ownershipLost || connection == null) return false;
         synchronized (connection) {
