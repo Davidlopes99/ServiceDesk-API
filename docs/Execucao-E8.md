@@ -25,7 +25,7 @@ O cookie é HttpOnly. No perfil padrão e em `public-demo`, exige HTTPS. Swagger
 ./mvnw -B verify -Dit.test=OpenApiIT -Dservicedesk.openapi.update=true
 ```
 
-No PowerShell use `.\mvnw.cmd -B verify '-Dit.test=OpenApiIT' '-Dservicedesk.openapi.update=true'`. Com PostgreSQL nativo, configure as três variáveis de teste do [README em português](../README.pt-BR.md#alternativa-no-windows-sem-docker). A CI roda sem a opção de atualização.
+No PowerShell use `.\mvnw.cmd -B verify '-Dit.test=OpenApiIT' '-Dservicedesk.openapi.update=true'`. Com PostgreSQL nativo, configure as três variáveis de teste do [README em português](Guia-Execucao-Local.md#alternativa-no-windows-sem-docker). A CI roda sem a opção de atualização.
 
 ## Demo local
 
@@ -54,7 +54,7 @@ As imagens são Eclipse Temurin 21 JDK/JRE Alpine e PostgreSQL 17.12. O Dockerfi
 
 O workflow [ci.yml](../.github/workflows/ci.yml) usa Ubuntu 24.04, Temurin 21 e cache Maven. As referências de checkout 7.0.0, setup-java 6.0.0 e upload-artifact 7.0.0 estão presas aos SHAs das tags oficiais. A CI roda o Maven Wrapper com Testcontainers, verifica o contrato e as migrations, constrói a imagem e executa o [smoke](scripts/smoke-e8.py) antes e após reiniciar e recriar containers. Usa valores fictícios gerados no runner e remove somente os recursos do projeto descartável da execução. A execução autorizada e os relatórios privados estão descritos em [Validação de infraestrutura](Validacao-Infraestrutura.md).
 
-Neste Windows, o Compose portátil está disponível, mas o pipe `docker_engine` está ausente. Docker Desktop, Podman e um ambiente WSL funcional não foram encontrados. Quando um runtime autorizado estiver disponível, confirme `docker version` com servidor e `docker compose version`. Depois rode `docker compose up --build --wait`, verifique o health, execute `mvnw.cmd -B clean verify` sem as variáveis da via nativa e confirme persistência após `restart` e `up --force-recreate --wait`, sem apagar volumes. Até lá, use a [alternativa nativa](../README.pt-BR.md#alternativa-no-windows-sem-docker).
+Neste Windows, o Compose portátil está disponível, mas o pipe `docker_engine` está ausente. Docker Desktop, Podman e um ambiente WSL funcional não foram encontrados. Quando um runtime autorizado estiver disponível, confirme `docker version` com servidor e `docker compose version`. Depois rode `docker compose up --build --wait`, verifique o health, execute `mvnw.cmd -B clean verify` sem as variáveis da via nativa e confirme persistência após `restart` e `up --force-recreate --wait`, sem apagar volumes. Até lá, use a [alternativa nativa](Guia-Execucao-Local.md#alternativa-no-windows-sem-docker).
 
 ## Resultados locais
 

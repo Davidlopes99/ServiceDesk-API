@@ -73,8 +73,11 @@ jobs:
             exit "$status"
           }
           trap cleanup EXIT
+          cp .env.example .env
+          printf 'SERVICEDESK_DB_PASSWORD=%s\nSERVICEDESK_PORT=%s\n' "$SERVICEDESK_DB_PASSWORD" "$SERVICEDESK_PORT" > .env
+          env -u SERVICEDESK_DB_PASSWORD -u SERVICEDESK_PORT docker compose config --quiet
           docker compose config -q
-          docker compose up --build --wait --wait-timeout 120
+          env -u SERVICEDESK_DB_PASSWORD -u SERVICEDESK_PORT docker compose up --build --wait --wait-timeout 120
           api="$(docker compose ps -q api)"
           db="$(docker compose ps -q db)"
           image="$(docker inspect --format '{{.Image}}' "$api")"

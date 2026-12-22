@@ -28,7 +28,7 @@ services:
       SERVICEDESK_DB_URL: jdbc:postgresql://db:5432/servicedesk_public_demo
       SERVICEDESK_DB_USER: servicedesk
       SERVICEDESK_DB_PASSWORD: ${SERVICEDESK_DB_PASSWORD:?Define a disposable database password}
-      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xms64m -Xmx180m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k"
+      JAVA_TOOL_OPTIONS: "-XX:ActiveProcessorCount=1 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xms64m -Xmx180m -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=48m -Xss512k"
       SERVICEDESK_WORKSPACE_MAX_SESSIONS: ${WORKSPACE_MAX_SESSIONS:-20}
       SERVICEDESK_WORKSPACE_IDLE_SECONDS: ${WORKSPACE_IDLE_SECONDS:-1800}
       SERVICEDESK_WORKSPACE_LIFETIME_SECONDS: ${WORKSPACE_LIFETIME_SECONDS:-3600}
