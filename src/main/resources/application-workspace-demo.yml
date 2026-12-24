@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    hikari:
+      schema: sd_demo_base
+      maximum-pool-size: 5
+      minimum-idle: 0
+      idle-timeout: 60000
+      keepalive-time: 0
+  flyway:
+    default-schema: sd_demo_base
+    schemas: sd_demo_base
+  jpa:
+    properties:
+      hibernate:
+        cache:
+          use_second_level_cache: false
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+  tomcat:
+    threads:
+      max: 32
+      min-spare: 2
+servicedesk:
+  registration:
+    enabled: false
+  workspace:
+    max-sessions: 20
+    idle-seconds: 1800
+    lifetime-seconds: 3600
+    requests-per-minute: 60
+    starts-per-ip: 3
+    cleanup-ms: 30000

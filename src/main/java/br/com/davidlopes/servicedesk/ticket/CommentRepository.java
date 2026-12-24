@@ -7,5 +7,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.repository.Repository;
 
 interface CommentRepository extends Repository<Comment, UUID> {
+    long countByTicketId(UUID ticketId);
     Page<Comment> findByTicketId(UUID ticketId, Pageable page);
 }

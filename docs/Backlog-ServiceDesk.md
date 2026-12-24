@@ -2,7 +2,10 @@
 
 O [relatório de infraestrutura](Validacao-Infraestrutura.md) acompanha a validação posterior à E8 e os requisitos antes da interface.
 
+- A M1C adiciona regressão em três motores de navegador e cruza as disputas da interface com o PostgreSQL. A M2 implementa a busca por técnicos e registra a proposta pública, que aguarda aprovação para implementação. [Validação M1C](M1C.md)
+
 - **15/12/2026 · Infraestrutura verificada em Linux.** A CI privada aprovou Docker, Testcontainers e persistência após reiniciar e recriar containers. A interface de mesma origem é a próxima etapa proposta. [Execução aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49538890603)
+- **15/12/2026 · M1A e M1B.** Design, interface bilíngue, integração na mesma origem e smoke real na branch privada `feature/servicedesk-frontend`. M1C deve ampliar a matriz de navegadores, cenários simultâneos e verificações de acessibilidade manual, além da avaliação de David. [Execução e decisões](Frontend-Integration.md)
 
 Executar as etapas após aprovação. Cada linha deve terminar em teste reproduzível, explicação curta e commit revisável. Os arquivos são caminhos previstos.
 
@@ -35,9 +38,9 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 | E7 | Essencial | Comentários e integridade do agregado | `ticket/Comment.java`, `V3__comments.sql`, controllers e repositórios, `TicketCommentIT.java` | T04, T05, T09 e T12 passam incluindo concorrência com fechamento. |
 | E8 | Essencial | OpenAPI, dados fictícios, logs, CI e documentação de execução | `config/OpenApiConfig.java`, `demo/`, `README.md`, `.github/workflows/ci.yml` | Rodar T11 e T13. Ter README com arquitetura, roteiro dos três perfis, limites e instruções para repetir os testes. Exportar o contrato OpenAPI a partir da mesma aplicação, para leitura sem executar a demo. Revisar dados, segredos e licença antes da eventual publicação. |
 | M1 | Melhoria | Interface simples na mesma origem e vídeo | `static/` ou módulo visual pequeno, documentação | Demonstra abrir, assumir, comentar, resolver e encerrar. Funciona com teclado e identifica dados de demonstração. |
-| M2 | Melhoria | Categorias editáveis, alteração de prioridade e reatribuição | DTOs, serviços, migrations e testes do fluxo | Somente perfis autorizados fazem mudanças. Histórico registra antes e depois. Novas regras preservam isolamento. |
+| M2 | Melhoria | Busca administrativa de técnicos e proposta de demonstração | Diretório, seletor, testes e [M2](M2.md) | Busca paginada, projeção mínima e atribuição autorizada; proposta pública sujeita a aprovação. |
 | M3 | Melhoria | Hospedagem gratuita separada | Configuração de deploy em repositório próprio | Verificar HTTPS, TLS do banco, limite de recursos, persistência, custo zero e ausência de impacto nos outros projetos. |
-| F1 | Expansão futura | Reabertura, cancelamento, SLA, notificações e anexos | A definir | Aprovar a necessidade e o modelo de segurança de cada recurso antes de alterar a máquina de estados. |
+| F1 | Expansão futura | Categorias editáveis, alteração de prioridade, reatribuição, reabertura, cancelamento, SLA, notificações e anexos | A definir | Aprovar a necessidade e o modelo de segurança de cada recurso antes de alterar a máquina de estados. |
 | F2 | Expansão futura | Organizações múltiplas, login federado e recuperação de senha | A definir | Exigir isolamento entre organizações e revisão de identidade antes de ampliar o escopo. |
 
 ## Marcos de revisão
@@ -48,3 +51,11 @@ Executar as etapas após aprovação. Cada linha deve terminar em teste reproduz
 4. **Preparação pública.** E8. Validar build com checkout limpo, Compose, OpenAPI, testes, dados e README. Qualquer publicação obedece à aprovação da etapa, ao histórico verdadeiro e à revisão do conteúdo.
 
 Um commit representa uma mudança realizada e verificada. Registrar autor efetivo, revisão de David quando ocorrer e assistência por IA quando usada. Nenhuma tarefa futura é marcada como concluída no planejamento.
+
+**18/12/2026 · M2 concluída.** 95 Java, 11 Vitest, 21 Playwright locais e teste complementar de paginação real com 22 técnicos. CI final aprovada com 24 Playwright, Testcontainers e Compose. Demonstração pública permanece aguardando decisão. [Resultados](M2.md)
+
+**18/12/2026 · M3A concluída.** Espaços isolados, limites, três papéis, recuperação do lease e 138 testes aprovados na CI. Carga Linux de 1/5/10/20 visitantes dentro de 500 MB e 1 CPU; recomendação Railway Free + Neon Free. M3B aguarda aprovação e validação real da hospedagem. [M3A](M3A.md)
+
+**22/12/2026 · M3B publicada.** [Demonstração HTTPS](https://servicedesk-api-servicedesk-demo.up.railway.app/) no Railway Free/Neon Free, commit de código `22347ce`; CI aprovada com 139 testes, fluxo público completo entre dois visitantes e três novas admissões com quarta 429. Repouso, cleanup e recuperação comprovados; créditos permanecem disponíveis. Pendências para fechamento integral: cold start pode apresentar 502 e exigir recarregamento, capacidade de 20 visitantes no provedor ainda não medida em redes independentes e vídeo de contingência para próxima apresentação. [Relatório M3B](M3B.md)
+
+**M4 — candidata validada.** Auditoria histórica, READMEs de avaliação, vídeo e capturas da demonstração, changelog e proposta MIT preparados em branch separada. Duas CIs aprovadas com os 139 testes e Tomcat 11.0.30 efetivamente executado. Benchmark de startup 14–15 s no Linux e carga de 20 espaços; demonstração pública preservada, com cold start ainda sujeito a 502. PR #1 e release em rascunho. Aprovação explícita necessária para merge, licença definitiva, exposição dos metadados de autoria, mudança de visibilidade e release. [Revisão M4](M4.md).

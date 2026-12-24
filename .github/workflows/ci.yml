@@ -1,4 +1,4 @@
-name: ServiceDesk backend
+name: ServiceDesk verification
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
@@ -21,12 +21,26 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify frontend and build static assets
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium firefox webkit
       - name: Verify migrations, integration tests and exported contract
         run: |
           docker info --format '{{.ServerVersion}}'
           docker compose version
-          env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify
+          env -u SERVICEDESK_TEST_DB_URL -u SERVICEDESK_TEST_DB_USER -u SERVICEDESK_TEST_DB_PASSWORD sh ./mvnw -B -ntp clean verify -Pfrontend
           test -s target/servicedesk-api.jar
+          jar tf target/servicedesk-api.jar | grep -Fx 'BOOT-INF/classes/static/servicedesk/index.html'
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
@@ -59,8 +73,11 @@ jobs:
             exit "$status"
           }
           trap cleanup EXIT
+          cp .env.example .env
+          printf 'SERVICEDESK_DB_PASSWORD=%s\nSERVICEDESK_PORT=%s\n' "$SERVICEDESK_DB_PASSWORD" "$SERVICEDESK_PORT" > .env
+          env -u SERVICEDESK_DB_PASSWORD -u SERVICEDESK_PORT docker compose config --quiet
           docker compose config -q
-          docker compose up --build --wait --wait-timeout 120
+          env -u SERVICEDESK_DB_PASSWORD -u SERVICEDESK_PORT docker compose up --build --wait --wait-timeout 120
           api="$(docker compose ps -q api)"
           db="$(docker compose ps -q db)"
           image="$(docker inspect --format '{{.Image}}' "$api")"
@@ -100,6 +117,91 @@ jobs:
           test "$(migration_history)" = "$history"
           python3 docs/scripts/smoke-e8.py --base "$base" --ticket-id "$ticket"
           echo 'API restart and full recreation verified with unchanged Flyway history'
+          export SERVICEDESK_PROVISION_EMAIL=smoke-admin@example.invalid
+          export SERVICEDESK_PROVISION_NAME='Smoke Administrator'
+          export SERVICEDESK_PROVISION_ROLE=ADMIN
+          docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
+          export SERVICEDESK_PROVISION_EMAIL=smoke-technician-two@example.invalid
+          export SERVICEDESK_PROVISION_NAME='Second Smoke Technician'
+          export SERVICEDESK_PROVISION_ROLE=TECHNICIAN
+          docker compose exec -T "${provision_env[@]}" api java -jar /app/app.jar --spring.profiles.active=provision-user
+          export SERVICEDESK_E2E_URL="$base"
+          export SERVICEDESK_E2E_PASSWORD="$SERVICEDESK_SMOKE_PASSWORD"
+          export SERVICEDESK_E2E_TECHNICIAN=smoke-technician@example.invalid
+          export SERVICEDESK_E2E_TECHNICIAN_TWO=smoke-technician-two@example.invalid
+          export SERVICEDESK_E2E_ADMIN=smoke-admin@example.invalid
+          export SERVICEDESK_E2E_RESTORED_TICKET="$ticket"
+          npm --prefix frontend run smoke | tee target/m1c-browser.log
+          python3 - <<'PY' > target/m1c-browser-races.tsv
+          import json
+          import re
+          from pathlib import Path
+          from uuid import UUID
+          text = Path("target/m1c-browser.log").read_text()
+          races = [json.loads(row) for row in re.findall(r'\{"scenario":"browser-race"[^\n]*?\}', text)]
+          assert len(races) == 3, "Expected one race per browser"
+          for race in races:
+              print(UUID(race["ticket"]), int(race["savedComments"]), sep="\t")
+          PY
+          while IFS=$'\t' read -r id comments; do
+            result="$(docker compose exec -T db psql -X -At -v ON_ERROR_STOP=1 -U servicedesk -d servicedesk -c "
+              SELECT t.status, t.version,
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.kind='ASSIGNED'),
+                (SELECT count(*) FROM comments c WHERE c.ticket_id=t.id),
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.kind='COMMENT_ADDED'),
+                (SELECT count(*) FROM ticket_events e WHERE e.ticket_id=t.id AND e.to_status='CLOSED')
+              FROM tickets t WHERE t.id='$id'::uuid" < /dev/null)"
+            test "$result" = "CLOSED|$((3+comments))|1|$comments|$comments|1"
+            printf '%s status/version/assignments/comments/comment-events/closed-events %s\n' "$id" "$result"
+          done < target/m1c-browser-races.tsv | tee target/m1c-postgres.log
+          test "$(wc -l < target/m1c-postgres.log)" -eq 3
+      - name: Validate isolated workspaces with Linux hosting limits
+        env:
+          COMPOSE_PROJECT_NAME: servicedesk-workspace-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          WORKSPACE_PORT: '18081'
+          WORKSPACE_STARTS_PER_IP: '20'
+          WORKSPACE_API_CPUS: '1.0'
+          WORKSPACE_API_MEMORY: '500000000'
+        run: |
+          set -euo pipefail
+          export SERVICEDESK_DB_PASSWORD="$(openssl rand -hex 24)"
+          compose() { docker compose -f compose.workspace.yaml "$@"; }
+          cleanup() {
+            status=$?
+            if [[ -n "${proxy_pid:-}" ]]; then kill "$proxy_pid" || true; fi
+            compose logs --no-color > target/workspace-compose.log 2>&1 || true
+            compose down --volumes --timeout 35 || status=1
+            exit "$status"
+          }
+          trap cleanup EXIT
+          compose config -q
+          compose build
+          started="$(date +%s)"
+          compose up --wait --wait-timeout 300
+          echo "Compose startup seconds: $(($(date +%s)-started))" | tee target/workspace-startup.log
+          api="$(compose ps -q api)"
+          db="$(compose ps -q db)"
+          test "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.NanoCpus}}' "$api")" = "500000000 1000000000"
+          base="http://127.0.0.1:$WORKSPACE_PORT"
+          python3 docs/scripts/workspace-load.py --base "$base" --api-container "$api" --db-container "$db" --output target/workspace-load.json
+          compose restart api
+          curl --fail --silent --show-error --retry 150 --retry-all-errors --retry-delay 2 --max-time 5 --retry-max-time 330 "$base/actuator/health"
+          test "$(compose exec -T db psql -XAt -U servicedesk -d servicedesk_public_demo -c "select count(*) from pg_namespace where nspname ~ '^sd_ws_[0-9a-f]{32}$'")" = 0
+          tlsdir="$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' -keyout "$tlsdir/key.pem" -out "$tlsdir/cert.pem" 2>/dev/null
+          python3 docs/scripts/workspace-proxy.py --port 18443 --upstream "$WORKSPACE_PORT" --cert "$tlsdir/cert.pem" --key "$tlsdir/key.pem" > target/workspace-proxy.log 2>&1 &
+          proxy_pid=$!
+          export SERVICEDESK_WORKSPACE_URL="https://127.0.0.1:18443"
+          export SERVICEDESK_E2E_URL="$SERVICEDESK_WORKSPACE_URL"
+          export SERVICEDESK_WORKSPACE_SHOTS="$PWD/target/workspace-screenshots"
+          mkdir -p "$SERVICEDESK_WORKSPACE_SHOTS"
+          # Preserve the normal 24-case report before Playwright writes the workspace report.
+          cp frontend/test-results/smoke.xml target/normal-smoke.xml
+          npm --prefix frontend run smoke -- e2e/workspace.spec.ts | tee target/workspace-browser.log
+          cp frontend/test-results/smoke.xml target/workspace-smoke.xml
+          export WORKSPACE_IDLE_SECONDS=12 WORKSPACE_LIFETIME_SECONDS=120 WORKSPACE_CLEANUP_MS=1000
+          compose up --force-recreate --wait --wait-timeout 300 api
+          python3 docs/scripts/workspace-load.py --base "$base" --api-container "$(compose ps -q api)" --db-container "$db" --output target/workspace-cleanup.json --cleanup
       - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         if: always()
         with:
@@ -109,4 +211,12 @@ jobs:
             target/surefire-reports/*.xml
             target/failsafe-reports/*.xml
             target/compose.log
+            frontend/test-results/smoke.xml
+            target/m1c-browser.log
+            target/m1c-postgres.log
+            target/normal-smoke.xml
+            target/workspace-*.xml
+            target/workspace-*.log
+            target/workspace-*.json
+            target/workspace-screenshots/*.png
           if-no-files-found: ignore

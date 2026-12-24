@@ -108,3 +108,43 @@ David definiu as invariantes, solicitou a conclusão orientada e os critérios d
 ## 15/12/2026 · Validação Docker, Testcontainers e Actions
 
 David autorizou a criação privada condicionada ao uso sem cobrança. Codex confirmou titular, disponibilidade, cota gratuita, permissões e ausência de meio de pagamento, revisou segredos e licenças e enviou o histórico. A primeira execução revelou que `up --wait` recriava a API depois do restart. A segunda mostrou que o Compose do runner rejeitava `start --wait`. A espera HTTP resolveu a incompatibilidade e preservou as verificações de identidade e persistência. A terceira execução aprovou as 92 verificações e o smoke de Docker. As migrations, o código da aplicação e a autoria permaneceram como estavam. [Resultados e artefatos](Validacao-Infraestrutura.md)
+
+## 15/12/2026 · M1A e M1B, interface do ServiceDesk
+
+- David definiu o escopo, a direção visual, os papéis e os critérios. Codex projetou e implementou a interface React, integração Spring Boot de mesma origem, testes, documentação e CI. A próxima participação prática é a revisão do produto e o [exercício de integração](Guia-de-Aprendizagem.md#participação-prática-m1).
+- O fluxo usa sessão real com CSRF renovado após mudanças de autenticação. A API continua decidindo a visibilidade e a autorização. O cliente refaz leituras ao receber conflito e oferece atribuição administrativa pelo UUID de um técnico conhecido, conforme o contrato.
+- Na revisão de navegador, axe apontou nomes acessíveis do seletor de idioma e do link da marca. O console apontou uma requisição de favicon sem resposta válida. As três correções foram verificadas no JAR. A revisão visual também ajustou quebra de cabeçalhos, navegação ativa, contagem no singular e capturas depois do carregamento. [Guia e evidências](Frontend-Integration.md)
+- A execução final de `9ce7295` passou no runner Linux e na imagem Docker. O commit distingue o erro de recurso indisponível de uma perda de acesso confirmada na leitura do chamado. [CI aprovada](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/49547314131)
+
+## 17/12/2026 · M1C
+
+- David definiu a matriz de validação, a direção visual e as restrições de publicação. Codex ampliou a suíte nos três motores, corrigiu a interação entre busca e paginação, o foco móvel, a contagem Unicode de comentários e o descarte de respostas privadas atrasadas. A revisão também evitou a quebra de palavras nos rótulos de estado.
+- A revisão local passou em 18 testes Playwright e observou 404 e 409 otimista nas disputas por atribuição. A consulta PostgreSQL confirmou os registros dos três casos. A reprodução com timeout de um minuto confirmou o redirecionamento e o aviso após 401 real. A CI reproduziu a rejeição de comentário concorrente com encerramento.
+- Durante uma tentativa local, a porta de uma prévia anterior ainda estava ocupada. Alguns registros fictícios foram criados ali pela suíte. A validação final usou a porta 18089 e um banco novo, com testes e captura próprios.
+- A melhoria de atribuição pelo nome e a demonstração pública isolada foram descritas para revisão de David. [Validação, decisões e propostas](M1C.md)
+- A revisão final `87f4732` passou com 10 Vitest, 92 Java e 21 Playwright. A CI comprovou a persistência no Compose e comparou com PostgreSQL os resultados das três disputas dos navegadores. [Execução final](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50119803247)
+
+## 18/12/2026 · M2
+
+David aprovou o escopo e os critérios da busca de técnicos e solicitou a proposta de demonstração antes de qualquer implantação. Codex implementou a consulta ADMIN, a projeção, o seletor React e os testes. A ocorrência da M1C foi examinada sem remover dados. [Arquitetura, proposta e evidências](M2.md).
+
+- A revisão final local 7176c63 aprovou 95 Java, 11 Vitest e 21 Playwright; a verificação complementar com 22 técnicos confirmou a paginação 20 + 2, o comportamento de seleção e uma única atribuição no banco real.
+
+- A CI final de 7176c63 terminou com sucesso em todas as etapas: 95 Java, 11 Vitest, 24 Playwright, Testcontainers PostgreSQL 17.12, persistência por recriação Compose e três corridas coerentes com SQL. [CI](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50280359379).
+
+## 18/12/2026 · M3A em andamento
+
+David aprovou a arquitetura de espaço isolado e os critérios de aceite. Codex implementou perfil de demonstração, seleção de papéis na sessão, schemas dedicados via Flyway e Hibernate, cotas e expiração, cenários fictícios, testes e medição em Linux. A validação local inicial aprovou 99 Java e 11 Vitest. Codex verificou HTTPS Secure nos navegadores e identificou a necessidade de reduzir chamadas repetidas na troca de perfil. [M3A](M3A.md).
+
+- A CI Render confirmou todos os fluxos sob 0,1 CPU e 512 MiB, com pico de 283,2 MiB, mas startup de 231 s e timeout no reinício. Codex pesquisou e testou a alternativa Railway Free (1 CPU e 500 MB) em CI Linux. A recuperação sob demanda depois de perda do lock PostgreSQL foi implementada, testada com interrupção real da conexão no banco descartável e incluída na regressão definitiva.
+- A [CI final 50325451818](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50325451818) aprovou 100 Java, 11 Vitest, 27 Playwright, Testcontainers, Compose, 1/5/10/20 visitantes, limite 429, restart e limpeza. Pico 290,9 MiB, 5 conexões e startup 19 s. A recomendação é Railway Free + Neon Free, sujeita a validação no provedor e aprovação da M3B. David definiu critérios e aprovou o escopo; Codex realizou implementação, testes e documentação.
+
+## 18–22/12/2026 · M3B
+
+David aprovou Railway Free e Neon Free e autenticou-se pessoalmente em ambos. Codex implementou a liberação do advisory lock na ausência de espaços, acrescentou o teste de regressão e enviou `22347ce` à branch privada. A CI aprovou os 139 testes e o ambiente Linux de 20 visitantes; em seguida, Codex configurou os planos gratuitos, o ambiente separado e o PostgreSQL dedicado com TLS. Na primeira implantação, um override de Hikari causou falha de binding e foi retirado. A segunda executou as migrações e ficou online. O teste Playwright público passou e o dia 22 confirmou consumo inferior a US$0,01 Railway, limpeza do Neon, recuperação após repouso e proteção contra falsificação de IP. O primeiro acesso frio pode retornar 502 após 32 s; o retry respondeu 200 em 0,70 s. O teste de carga real ficou restrito a 3 admissões, preservando a cota por IP. [Relatório técnico](M3B.md).
+
+## 22/12/2026 · M4
+
+David solicitou a candidata à publicação sem merge, licença definitiva ou mudança de visibilidade. Codex analisou os 52 commits existentes, dependências, licenças, logs de 18 execuções CI e relatórios retidos. Preparou a atualização de segurança Tomcat, teste de startup JVM no Compose, READMEs bilíngues, proposta de licença e changelog. Gravou uma sessão pública real de 38 segundos e criou capturas e imagem social com dados fictícios. A branch `portfolio/servicedesk-publication-candidate` preserva a origem de deploy. A autoria das alterações M4 é registrada como assistência de Codex. [Relatório](M4.md).
+
+- O commit candidato `6b9746b` passou nas duas CIs, [branch](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/51093952645) e [PR](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/51094556945), preservando 139 testes. Tomcat 11.0.30 foi confirmado em execução e OSV retornou zero avisos em 151 coordenadas Maven incluindo testes. O benchmark de startup ajustado passou em 14 e 15 s, com 20 visitantes no Linux. A aplicação pública existente passou em nova gravação e dois fluxos paralelos, mas ainda apresentou 502 no primeiro acesso frio. PR #1 e release v0.1.0 foram preparados em rascunho, sem merge nem tag publicada. A promoção de código e ajuste de JVM ao Railway aguardam decisão de David sobre a janela de atualização.

@@ -63,6 +63,8 @@ class SecurityConfig {
                 .authenticationManager(authenticationManager)
                 .authorizeHttpRequests(access -> access
                         .requestMatchers(REGISTER, LOGIN, PATHS.matcher(HttpMethod.GET, AUTH + "/csrf")).permitAll()
+                        .requestMatchers(PATHS.matcher(HttpMethod.POST, "/api/v1/demo/start")).permitAll()
+                        .requestMatchers("/api/v1/administration/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .requestCache(cache -> cache.disable())

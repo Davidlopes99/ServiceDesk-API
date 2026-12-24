@@ -149,7 +149,7 @@ Siga `TicketController.list` até `TicketService.list`. O principal vem da sess�
 
 ### Roteiro PowerShell da E4
 
-Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [provisione um técnico e um administrador fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto:
+Com PowerShell 7, compile o JAR, configure um PostgreSQL local descartável e [provisione um técnico e um administrador fictícios](Guia-Execucao-Local.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto:
 
 ```powershell
 .\docs\scripts\demo-e4.ps1 -Origin http://127.0.0.1:8080 -ShowSample
@@ -163,7 +163,7 @@ Em uma branch local, leia `Ticket.assign` e escreva um teste que atribua um cham
 
 ### Roteiro PowerShell da E5
 
-Com PowerShell 7, configure um PostgreSQL local descartável. [Provisione duas contas técnicas e uma administrativa](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e rode da raiz do projeto:
+Com PowerShell 7, configure um PostgreSQL local descartável. [Provisione duas contas técnicas e uma administrativa](Guia-Execucao-Local.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e rode da raiz do projeto:
 
 ```powershell
 $id = .\docs\scripts\demo-e5.ps1 -Origin http://127.0.0.1:8080
@@ -191,7 +191,7 @@ Leia `Ticket.close` e localize a invariante de origem `RESOLVED`. Em uma branch 
 
 ### Roteiro PowerShell da E6
 
-No PowerShell 7, configure um PostgreSQL local descartável, faça o build e [provisione um técnico e um admin fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto. O script cadastra o solicitante e pede as senhas dos dois perfis com entrada oculta.
+No PowerShell 7, configure um PostgreSQL local descartável, faça o build e [provisione um técnico e um admin fictícios](Guia-Execucao-Local.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com `--spring.profiles.active=local` e execute da raiz do projeto. O script cadastra o solicitante e pede as senhas dos dois perfis com entrada oculta.
 
 ```powershell
 $id = .\docs\scripts\demo-e6.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
@@ -213,7 +213,7 @@ Leia a FK composta em `V3__comments.sql`. Em uma branch local, acrescente um cas
 
 ### Roteiro PowerShell da E7
 
-Com PowerShell 7 e PostgreSQL local descartável, faça o build e [provisione dois técnicos fictícios](../README.pt-BR.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com o perfil `local`. O roteiro cadastra dois solicitantes e pede as senhas dos técnicos com entrada oculta.
+Com PowerShell 7 e PostgreSQL local descartável, faça o build e [provisione dois técnicos fictícios](Guia-Execucao-Local.md#provisionamento-local-de-técnicos-e-administradores). Inicie o JAR com o perfil `local`. O roteiro cadastra dois solicitantes e pede as senhas dos técnicos com entrada oculta.
 
 ```powershell
 $id = .\docs\scripts\demo-e7.ps1 -Origin http://127.0.0.1:8080 -ShowHistory
@@ -242,3 +242,9 @@ FROM ticket_events WHERE ticket_id=:'ticket_id' ORDER BY id;
 | Como o OpenAPI exportado acompanha a implementação? | [OpenApiIT](../src/test/java/br/com/davidlopes/servicedesk/OpenApiIT.java) | Altere em uma branch uma descrição OpenAPI, observe a comparação falhar, regenere e revise o diff. |
 
 **Demonstração curta.** Mostre a fila, assuma o chamado e percorra comentário, resolução, encerramento e histórico com os perfis corretos. Mostre depois a saída do teste concorrente, separando o HTTP 409 do rollback no banco. [Roteiro e testes](Execucao-E8.md)
+
+## Participação prática M1
+
+Com o JAR e o perfil `local,demo-local`, entre como solicitante e abra um chamado. Nas ferramentas de desenvolvedor, confira a ordem `GET /auth/csrf`, login 204, CSRF renovado e `GET /auth/me`. Abra o chamado em outro contexto como técnico, assuma-o e retorne à tela do solicitante. Compare as ações renderizadas com `ticketActions` e com as respostas do servidor.
+
+Em uma branch de exercício, acrescente à listagem um filtro com valor inicial vindo da URL. Escreva primeiro um teste que comprove que o estado da tela reinicia a página quando o filtro muda. Use dois contextos para explicar por que a interface precisa atualizar consultas após um 409 e por que repetir a mutação automaticamente seria incorreto. Mostre no painel de rede uma leitura atualizada e verifique que nenhuma outra escrita apareceu. [Roteiro de execução](Frontend-Integration.md)

@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+
+if (process.env.SERVICEDESK_WORKSPACE_URL) {
+  test('isolated workspace workflow through the three roles', async ({ page, browser }) => {
+    test.setTimeout(180_000)
+    const baseURL = process.env.SERVICEDESK_WORKSPACE_URL!
+    const errors: string[] = []
+    page.on('pageerror', error => errors.push(error.message))
+    const other = await browser.newContext({ baseURL, ignoreHTTPSErrors: true })
+    try {
+      await page.goto(baseURL + '/login')
+      await page.getByRole('button', { name: 'Iniciar demonstração' }).click()
+      await expect(page.getByRole('heading', { name: 'Visão geral' })).toBeVisible({ timeout: 120_000 })
+      await page.getByRole('main').getByRole('link', { name: 'Abrir chamado' }).click()
+      await expect(page.getByLabel('Título')).toBeVisible()
+      await expect(page.getByLabel('Categoria')).toBeEnabled()
+      await page.getByLabel('Categoria').selectOption({ index: 1 })
+      await page.getByRole('button', { name: 'Registrar chamado' }).click()
+      await expect(page.getByRole('heading', { name: 'Problema na impressora de teste' })).toBeVisible({ timeout: 30_000 })
+      const ticketPath = new URL(page.url()).pathname
+      const otherPage = await other.newPage()
+      await otherPage.goto('/login')
+      await otherPage.getByRole('button', { name: 'Iniciar demonstração' }).click()
+      await expect(otherPage.getByRole('heading', { name: 'Visão geral' })).toBeVisible({ timeout: 120_000 })
+      await otherPage.getByLabel('Perfil da demonstração').selectOption('ADMIN')
+      await expect(otherPage.getByRole('banner').getByText('Demo Administrator', { exact: true })).toBeVisible()
+      expect((await otherPage.request.get('/api/v1' + ticketPath)).status()).toBe(404)
+      await page.getByLabel('Perfil da demonstração').selectOption('ADMIN')
+      await expect(page.getByRole('banner').getByText('Demo Administrator', { exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Problema na impressora de teste' })).toBeVisible()
+      const technician = page.getByLabel('Técnico responsável')
+      await expect(technician).toBeEnabled()
+      await technician.selectOption({ index: 1 })
+      await page.getByRole('button', { name: 'Atribuir técnico' }).click()
+      await expect(page.getByText('Atribuiu o chamado')).toBeVisible()
+      await page.getByLabel('Perfil da demonstração').selectOption('TECHNICIAN')
+      await expect(page.getByRole('banner').getByText('Demo Technician', { exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Problema na impressora de teste' })).toBeVisible()
+      await page.getByLabel('Novo comentário').selectOption({ index: 1 })
+      await page.getByRole('button', { name: 'Enviar comentário' }).click()
+      await expect(page.locator('p.user-text').filter({ hasText: 'Verifiquei o problema fictício.' })).toBeVisible()
+      await page.getByRole('button', { name: 'Marcar como resolvido' }).click()
+      await expect(page.getByText('Resolvido', { exact: true }).first()).toBeVisible()
+      await page.getByLabel('Perfil da demonstração').selectOption('REQUESTER')
+      await expect(page.getByRole('banner').getByText('Demo Requester', { exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Problema na impressora de teste' })).toBeVisible()
+      await page.getByRole('button', { name: 'Encerrar chamado', exact: true }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Encerrar chamado' }).click()
+      await expect(page.getByText('Encerrado', { exact: true }).first()).toBeVisible()
+      expect((await otherPage.request.get('/api/v1' + ticketPath + '/history')).status()).toBe(404)
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByRole('button', { name: 'Tema escuro' }).click()
+      await page.getByRole('button', { name: 'Idioma PT' }).click()
+      await expect(page.getByLabel('Demo role')).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+      if (process.env.SERVICEDESK_WORKSPACE_SHOTS) {
+        await page.screenshot({ path: process.env.SERVICEDESK_WORKSPACE_SHOTS + '/' + test.info().project.name + '-workspace.png', fullPage: true })
+      }
+      page.once('dialog', dialog => dialog.accept())
+      await page.getByRole('button', { name: 'Reset demo' }).click()
+      await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+      expect((await page.request.get('/api/v1' + ticketPath)).status()).toBe(404)
+      expect(errors).toEqual([])
+    } finally { await other.close() }
+  })
+}

@@ -6,6 +6,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -19,6 +21,7 @@ interface UserRepository extends Repository<User, UUID> {
     Optional<AssignmentAccount> findAssignmentAccountById(UUID id);
 
     List<AccountSummary> findProjectedByIdIn(Collection<UUID> ids);
+    Page<AccountSummary> findByRoleAndDisplayNameContainingIgnoreCase(Role role, String name, Pageable pageable);
 
     record AssignmentAccount(UUID id, String displayName, Role role) {
     }
