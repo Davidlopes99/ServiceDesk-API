@@ -16,7 +16,7 @@ Aplicação full-stack de atendimento que acompanha solicitações da abertura a
 | Técnico | Consultar a fila disponível, assumir chamados, comentar no atendimento e resolver. |
 | Administrador | Visualizar a fila do espaço, pesquisar técnicos pelo nome, atribuir e coordenar o atendimento. |
 
-A API oferece paginação, filtros combinados, categorias e histórico de eventos. Cada visitante recebe um ambiente temporário com dados fictícios. [Tela administrativa real](docs/media/admin-assignment.png) · [Chamado encerrado](docs/media/closed-ticket.png).
+A API oferece paginação, filtros combinados, categorias e histórico de eventos. Cada visitante recebe um ambiente temporário com dados fictícios. [Tela administrativa real](docs/media/admin-assignment.png) · [Chamado encerrado](docs/media/closed-ticket.png) · [Mobile, tema escuro e inglês](docs/media/mobile-dark-en.png).
 
 ## Arquitetura
 
@@ -77,7 +77,7 @@ No Linux, use `cp .env.example .env` e `curl -fsS http://127.0.0.1:8080/actuator
 
 ## Testes
 
-A CI Linux da M3B passou **139 testes automatizados** (101 Java, 11 Vitest, 27 Playwright), com PostgreSQL 17.12, Testcontainers, reinício do Compose e disputas concorrentes. A demonstração pública foi validada separadamente com dois contextos de navegador isolados e três admissões controladas. [CI](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50337789542) · [Medições e limitações de hospedagem](docs/M3B.md).
+A CI Linux da candidata M4 passou **139 testes automatizados** (101 Java, 11 Vitest, 27 Playwright), com PostgreSQL 17.12, Testcontainers, reinício do Compose e disputas concorrentes. A demonstração pública foi validada separadamente com dois contextos de navegador isolados e três admissões controladas. [CI da candidata](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/51093952645) · [Medições e limitações de hospedagem](docs/M3B.md).
 
 Com Java 21 e Docker, execute `./mvnw -B clean verify` (`.\mvnw.cmd` no Windows). Para o frontend, entre em `frontend/` e execute `npm ci`, `npm run typecheck`, `npm test` e `npm run build`. [Workflow completo](.github/workflows/ci.yml).
 

@@ -16,7 +16,7 @@ A full-stack help desk application for managing support requests from opening to
 | Technician | View the available queue, claim tickets, comment on assigned work and resolve tickets. |
 | Administrator | View the workspace queue, search technicians by name, assign tickets and manage the workflow. |
 
-The API supports pagination, combined search filters, ticket history and categories. Each visitor receives a separate temporary workspace seeded with fictional data. [Actual administrator view](docs/media/admin-assignment.png) · [Completed ticket](docs/media/closed-ticket.png).
+The API supports pagination, combined search filters, ticket history and categories. Each visitor receives a separate temporary workspace seeded with fictional data. [Actual administrator view](docs/media/admin-assignment.png) · [Completed ticket](docs/media/closed-ticket.png) · [Mobile, dark theme, English](docs/media/mobile-dark-en.png).
 
 ## Architecture
 
@@ -77,7 +77,7 @@ On Windows, use `Copy-Item .env.example .env` and `Invoke-RestMethod http://127.
 
 ## Verification
 
-The M3B Linux build passed **139 automated tests** (101 Java, 11 Vitest, 27 Playwright), including PostgreSQL 17.12, Testcontainers, Compose restart and concurrency. The public demonstration was separately verified with two isolated browser contexts and a controlled three-session admission test. [CI evidence](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/50337789542) · [Hosting measurements and limitations](docs/M3B.md).
+The M4 candidate passed **139 automated tests** (101 Java, 11 Vitest, 27 Playwright) on Linux, including PostgreSQL 17.12, Testcontainers, Compose restart and concurrency. The public demonstration was separately verified with two isolated browser contexts and a controlled three-session admission test. [Candidate CI](https://github.com/Davidlopes99/ServiceDesk-API/actions/runs/51093952645) · [Hosting measurements and limitations](docs/M3B.md).
 
 With Java 21 and Docker available, run `./mvnw -B clean verify` (`.\mvnw.cmd` on Windows). For frontend verification, enter `frontend/` and run `npm ci`, `npm run typecheck`, `npm test` and `npm run build`. [Full CI workflow](.github/workflows/ci.yml).
 
