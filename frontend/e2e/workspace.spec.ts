@@ -52,6 +52,16 @@ if (process.env.SERVICEDESK_WORKSPACE_URL) {
       await page.getByRole('button', { name: 'Tema escuro' }).click()
       await page.getByRole('button', { name: 'Idioma PT' }).click()
       await expect(page.getByLabel('Demo role')).toBeVisible()
+      await expect(page.locator('.facts dd').first()).toHaveText('Access')
+      await page.getByRole('button', { name: 'Toggle navigation' }).click()
+      await expect(page.locator('#main-nav.visible')).toBeVisible()
+      const menuClearsDemoBar = await page.evaluate(() => {
+        const nav = document.querySelector('#main-nav')?.getBoundingClientRect()
+        const demo = document.querySelector('.demo-note')?.getBoundingClientRect()
+        return Boolean(nav && demo && nav.bottom <= demo.top + 1)
+      })
+      expect(menuClearsDemoBar).toBe(true)
+      await page.getByRole('button', { name: 'Toggle navigation' }).click()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
       if (process.env.SERVICEDESK_WORKSPACE_SHOTS) {
         await page.screenshot({ path: process.env.SERVICEDESK_WORKSPACE_SHOTS + '/' + test.info().project.name + '-workspace.png', fullPage: true })

@@ -1,10 +1,12 @@
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router'
 import { ApiError } from './api'
-import { UiContext } from './i18n'
+import { categoryLabel, UiContext } from './i18n'
 import { ErrorNotice, FieldError, Loading, Pill } from './shared'
-import { clearPrivateQueries } from './session'
+import { api, clearPrivateQueries, SessionContext } from './session'
+import { Overview } from './tickets'
 import { ticketActions, validPassword, type Ticket, type User } from './types'
 
 afterEach(cleanup)
@@ -50,4 +52,40 @@ it('removes cached private tickets and accounts during a session boundary', asyn
   client.setQueryData(['tickets', 'list'], [{ title: 'Private title' }])
   await clearPrivateQueries(client)
   expect(client.getQueryCache().getAll()).toEqual([])
+})
+
+it('localizes known category slugs in English while preserving Portuguese and custom names', () => {
+  expect(categoryLabel({ slug: 'acesso', name: 'Acesso' }, 'en')).toBe('Access')
+  expect(categoryLabel({ slug: 'equipamento', name: 'Equipamento' }, 'en')).toBe('Equipment')
+  expect(categoryLabel({ slug: 'software', name: 'Software' }, 'en')).toBe('Software')
+  expect(categoryLabel({ slug: 'acesso', name: 'Acesso' }, 'pt-BR')).toBe('Acesso')
+  expect(categoryLabel({ slug: 'rede', name: 'Rede' }, 'en')).toBe('Rede')
+})
+
+it('renders overview totals from one summary request with distinct accessible card links', async () => {
+  const summarySpy = vi.spyOn(api, 'summary').mockResolvedValueOnce({ open: 2, inProgress: 1, resolved: 3, closed: 4, total: 10 })
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const user: User = { id: 'u1', displayName: 'Requester', role: 'REQUESTER' }
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <UiContext.Provider value={{ locale: 'en', theme: 'light', toggleLocale() {}, toggleTheme() {} }}>
+            <SessionContext.Provider value={{ user, pending: false, expired: false, error: null, retry: vi.fn(), login: vi.fn(), logout: vi.fn(), demo: vi.fn() }}>
+              <Overview />
+            </SessionContext.Provider>
+          </UiContext.Provider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    expect(await screen.findByText('2')).toBeTruthy()
+    expect(screen.getByText('4')).toBeTruthy()
+    expect(summarySpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByRole('link', { name: 'Tickets: Open' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Tickets: In progress' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Tickets: Resolved' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Tickets: Closed' })).toBeTruthy()
+  } finally {
+    summarySpy.mockRestore()
+  }
 })

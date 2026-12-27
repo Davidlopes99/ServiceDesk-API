@@ -104,6 +104,12 @@ class WorkspaceDemoIT {
             assertEquals(429, blocked.post("/demo/start", null).statusCode());
             assertEquals(4, a.json(a.get("/tickets")).get("totalItems").asInt());
             assertEquals(4, b.json(b.get("/tickets")).get("totalItems").asInt());
+            var summaryA = a.json(a.get("/tickets/summary"));
+            assertEquals(1, summaryA.get("open").asInt());
+            assertEquals(1, summaryA.get("inProgress").asInt());
+            assertEquals(1, summaryA.get("resolved").asInt());
+            assertEquals(1, summaryA.get("closed").asInt());
+            assertEquals(4, summaryA.get("total").asInt());
             String body = "{\"title\":\"Practice printer issue\",\"description\":\"The fictional office printer is unavailable.\","
                     + "\"priority\":\"HIGH\",\"categoryId\":\"3f5a152d-60e1-4fb1-8ef9-3f206ab1082b\"}";
             assertEquals(400, a.post("/tickets", body.replace("Practice printer issue", "Private text")).statusCode());
@@ -115,7 +121,16 @@ class WorkspaceDemoIT {
             assertEquals(java.util.Set.of(201, 429), java.util.Set.of(results.get(0).statusCode(), results.get(1).statusCode()));
             String id = a.json(results.stream().filter(response -> response.statusCode() == 201).findFirst().orElseThrow()).get("id").asText();
             assertEquals(5, a.json(a.get("/tickets")).get("totalItems").asInt());
+            assertEquals(2, a.json(a.get("/tickets/summary")).get("open").asInt());
             assertEquals(4, b.json(b.get("/tickets")).get("totalItems").asInt());
+            assertEquals(1, b.json(b.get("/tickets/summary")).get("open").asInt());
+            // Parallel read-only requests on the same workspace execute safely on readLock
+            var parallelReads = java.util.List.of(
+                    a.http.sendAsync(a.builder("/tickets/summary").GET().build(), HttpResponse.BodyHandlers.ofString()),
+                    a.http.sendAsync(a.builder("/tickets/" + id).GET().build(), HttpResponse.BodyHandlers.ofString()),
+                    a.http.sendAsync(a.builder("/tickets/" + id + "/comments").GET().build(), HttpResponse.BodyHandlers.ofString()),
+                    a.http.sendAsync(a.builder("/tickets/" + id + "/history").GET().build(), HttpResponse.BodyHandlers.ofString()));
+            for (var future : parallelReads) assertEquals(200, future.get().statusCode());
             assertEquals(0, b.json(b.get("/tickets?q=Practice%20printer")).get("totalItems").asInt());
             assertEquals(403, a.get("/administration/technicians").statusCode());
             a.role("ADMIN"); b.role("ADMIN");

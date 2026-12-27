@@ -9,6 +9,11 @@ import java.util.UUID;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -182,6 +187,34 @@ class TicketService {
         return rows.stream().map(row -> new TicketHistoryResponse.Item(row.id(), row.kind(), row.createdAt(),
                 summaries.get(row.actorId()), row.fromStatus(), row.toStatus(),
                 row.assigneeId() == null ? null : summaries.get(row.assigneeId()), row.commentId())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public TicketSummaryResponse summary(AccountPrincipal account) {
+        CriteriaBuilder criteria = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Tuple> query = criteria.createTupleQuery();
+        Root<Ticket> root = query.from(Ticket.class);
+        Predicate scope = TicketAccessPolicy.visibleTo(account).toPredicate(root, query, criteria);
+        query.multiselect(root.get("status").alias("status"), criteria.count(root).alias("count"));
+        if (scope != null) {
+            query.where(scope);
+        }
+        query.groupBy(root.get("status"));
+        long open = 0;
+        long inProgress = 0;
+        long resolved = 0;
+        long closed = 0;
+        for (Tuple row : entityManager.createQuery(query).getResultList()) {
+            TicketStatus status = row.get("status", TicketStatus.class);
+            long count = row.get("count", Long.class);
+            switch (status) {
+                case OPEN -> open = count;
+                case IN_PROGRESS -> inProgress = count;
+                case RESOLVED -> resolved = count;
+                case CLOSED -> closed = count;
+            }
+        }
+        return new TicketSummaryResponse(open, inProgress, resolved, closed, open + inProgress + resolved + closed);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

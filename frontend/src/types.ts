@@ -10,6 +10,7 @@ export type TicketSummary = {
   id: string; title: string; priority: Priority; status: Status; category: Category
   requester: Account; assignee: Account | null; createdAt: string; updatedAt: string
 }
+export type TicketCounts = { open: number; inProgress: number; resolved: number; closed: number; total: number }
 export type Ticket = TicketSummary & { description: string }
 export type Page<T> = { items: T[]; page: number; size: number; totalItems: number; totalPages: number }
 export type Comment = { id: string; author: Account; body: string; createdAt: string }

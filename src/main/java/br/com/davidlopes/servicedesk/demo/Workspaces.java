@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 import javax.sql.DataSource;
 
 import jakarta.annotation.PostConstruct;
@@ -166,17 +166,21 @@ class Workspaces {
     }
 
     boolean expired(Workspace workspace, Instant now) {
-        return !now.isBefore(workspace.created.plusSeconds(lifetime))
-                || !now.isBefore(workspace.last.plusSeconds(idle));
+        synchronized (workspace) {
+            return !now.isBefore(workspace.created.plusSeconds(lifetime))
+                    || !now.isBefore(workspace.last.plusSeconds(idle));
+        }
     }
 
     boolean admit(Workspace workspace, Instant now) {
-        if (expired(workspace, now)) return false;
-        workspace.calls.removeIf(time -> !time.isAfter(now.minusSeconds(60)));
-        if (workspace.calls.size() >= requests) throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_LIMIT);
-        workspace.calls.add(now);
-        workspace.last = now;
-        return true;
+        synchronized (workspace) {
+            if (expired(workspace, now)) return false;
+            workspace.calls.removeIf(time -> !time.isAfter(now.minusSeconds(60)));
+            if (workspace.calls.size() >= requests) throw new ApiProblems.Failure(ApiProblems.Kind.DEMO_LIMIT);
+            workspace.calls.add(now);
+            workspace.last = now;
+            return true;
+        }
     }
 
     @Scheduled(fixedDelayString = "${servicedesk.workspace.cleanup-ms}")
@@ -185,7 +189,7 @@ class Workspaces {
         List<Workspace> snapshot;
         synchronized (this) { snapshot = List.copyOf(spaces.values()); }
         for (Workspace space : snapshot) {
-            if (!space.lock.tryLock()) continue;
+            if (!space.lock.writeLock().tryLock()) continue;
             try {
                 synchronized (this) {
                     if (spaces.get(space.schema) == space && expired(space, Instant.now())) {
@@ -195,7 +199,7 @@ class Workspaces {
                     }
                 }
             } finally {
-                space.lock.unlock();
+                space.lock.writeLock().unlock();
             }
         }
         releaseIdleOwnership();
@@ -231,7 +235,7 @@ class Workspaces {
         List<Workspace> locked = new ArrayList<>();
         try {
             for (Workspace workspace : spaces.values()) {
-                if (!workspace.lock.tryLock()) return false;
+                if (!workspace.lock.writeLock().tryLock()) return false;
                 locked.add(workspace);
             }
             if (ownership != null) discard(ownership);
@@ -241,7 +245,7 @@ class Workspaces {
         } catch (SQLException | RuntimeException unavailable) {
             return false;
         } finally {
-            for (Workspace workspace : locked) workspace.lock.unlock();
+            for (Workspace workspace : locked) workspace.lock.writeLock().unlock();
         }
     }
 
@@ -337,7 +341,7 @@ class Workspaces {
         final String schema;
         final Instant created;
         Instant last;
-        final ReentrantLock lock = new ReentrantLock();
+        final ReentrantReadWriteLock lock = new ReentrantReadWriteLock();
         final ArrayDeque<Instant> calls = new ArrayDeque<>();
 
         Workspace(String schema, Instant now) {

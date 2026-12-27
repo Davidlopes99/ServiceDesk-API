@@ -97,6 +97,8 @@ class OpenApiConfig {
             Operation list = paths.get(TICKETS).getGet();
             describe(list, "listTickets", "Search and list tickets visible to the session", 200, true, false, 400, 401);
             pagination(list);
+            describe(paths.get(TICKETS + "/summary").getGet(), "ticketSummary",
+                    "Count visible tickets grouped by status", 200, true, false, 401);
             describe(paths.get(TICKET).getGet(), "getTicket", "Read a visible ticket", 200, true, false, 400, 401, 404);
 
             Operation assignment = paths.get(TICKET + "/assignments").getPost();

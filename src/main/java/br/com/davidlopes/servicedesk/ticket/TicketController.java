@@ -67,6 +67,11 @@ class TicketController {
         return service.comments(account, ticketId, pagination);
     }
 
+    @GetMapping("/summary")
+    TicketSummaryResponse summary(@AuthenticationPrincipal AccountPrincipal account) {
+        return service.summary(account);
+    }
+
     @GetMapping("/{ticketId}")
     TicketResponse get(@AuthenticationPrincipal AccountPrincipal account, @PathVariable UUID ticketId) {
         return service.get(account, ticketId);

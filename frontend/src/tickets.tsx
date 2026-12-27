@@ -1,23 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, ArrowUpRight, CheckCircle2, CircleDashed, Clock3, Inbox, Plus, Search } from 'lucide-react'
-import { useUi } from './i18n'
+import { categoryLabel, useUi } from './i18n'
 import { api, useAppConfig, useSession } from './session'
 import { ErrorNotice, Field, FieldError, Loading, Pagination, Pill } from './shared'
 import { scenarios } from './demo-content'
-import { priorities, statuses, type Priority, type Status } from './types'
+import { priorities, statuses, type Priority, type Status, type TicketCounts } from './types'
 
 const statusIcons = [Inbox, Clock3, CheckCircle2, CircleDashed]
+const summaryFields: Record<Status, keyof TicketCounts> = {
+  OPEN: 'open',
+  IN_PROGRESS: 'inProgress',
+  RESOLVED: 'resolved',
+  CLOSED: 'closed',
+}
 const categoryOptions = ({ signal }: { signal: AbortSignal }) => api.categories(signal)
 
 export function Overview() {
   const { t, number } = useUi()
   const { user } = useSession()
-  const counts = useQueries({ queries: statuses.map(status => ({
-    queryKey: ['tickets', 'count', status],
-    queryFn: ({ signal }: { signal: AbortSignal }) => api.tickets(new URLSearchParams({ status, size: '1' }), signal),
-  })) })
+  const summary = useQuery({
+    queryKey: ['tickets', 'summary'],
+    queryFn: ({ signal }: { signal: AbortSignal }) => api.summary(signal),
+  })
   return <>
     <div className="page-heading"><div><h1>{t('overview')}</h1><p>{t(user?.role === 'REQUESTER'
       ? 'scopeRequester' : user?.role === 'TECHNICIAN' ? 'scopeTechnician' : 'scopeAdmin')}</p></div>
@@ -25,14 +31,17 @@ export function Overview() {
     </div>
     <section aria-label={t('visibleTotals')}>
       <h2 className="section-title">{t('visibleTotals')}</h2>
+      {summary.isError && <ErrorNotice error={summary.error} retry={() => void summary.refetch()} />}
       <div className="metrics">{statuses.map((status, index) => {
-        const query = counts[index]
         const Icon = statusIcons[index]
         return <article key={status} className="panel metric">
           <div><Icon size={19} aria-hidden="true" /><h3>{t(status)}</h3></div>
-          {query.isPending ? <Loading /> : query.isError ? <ErrorNotice error={query.error} retry={() => void query.refetch()} />
-            : <strong>{number(query.data.totalItems)}</strong>}
-          <Link to={'/tickets?status=' + status}>{t('queue')}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+          {summary.isPending ? <Loading /> : summary.data
+            ? <strong>{number(summary.data[summaryFields[status]])}</strong>
+            : <strong>—</strong>}
+          <Link to={'/tickets?status=' + status} aria-label={t('queue') + ': ' + t(status)}>
+            {t('queue')}<ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </article>
       })}</div>
     </section>
@@ -40,7 +49,7 @@ export function Overview() {
 }
 
 export function TicketList() {
-  const { t, date } = useUi()
+  const { t, date, locale } = useUi()
   const { user } = useSession()
   const [search, setSearch] = useState('')
   const [q, setQ] = useState('')
@@ -104,7 +113,7 @@ export function TicketList() {
         </select>}</Field>
         <Field label={t('category')}>{id => <select id={id} value={category} disabled={!categories.data}
           onChange={event => { setCategory(event.target.value); setPage(0) }}><option value="">{t('all')}</option>
-          {categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+          {categories.data?.map(item => <option key={item.id} value={item.id}>{categoryLabel(item, locale)}</option>)}
         </select>}</Field>
         <button className="button quiet clear-filters" onClick={clear}>{t('clear')}</button>
       </div>
@@ -118,7 +127,7 @@ export function TicketList() {
               .map(key => <th key={key} scope="col">{t(key)}</th>)}</tr></thead>
             <tbody>{list.data.items.map(item => <tr key={item.id}>
               <td className="ticket-name"><Link to={'/tickets/' + item.id}>{item.title}</Link><small title={item.id}>#{item.id.slice(0, 8)}</small></td>
-              <td data-label={t('category')}>{item.category.name}</td><td data-label={t('priority')}><Pill value={item.priority} /></td>
+              <td data-label={t('category')}>{categoryLabel(item.category, locale)}</td><td data-label={t('priority')}><Pill value={item.priority} /></td>
               <td data-label={t('status')}><Pill value={item.status} /></td><td data-label={t('requester')}>{item.requester.displayName}</td>
               <td data-label={t('assignee')}>{item.assignee?.displayName ?? t('unassigned')}</td>
               <td data-label={t('createdAt')}><time dateTime={item.createdAt}>{date(item.createdAt)}</time></td>
@@ -190,7 +199,7 @@ export function TicketOpen() {
         <div className="form-columns">
           <Field label={t('category')}>{id => <><select id={id} name="categoryId" required disabled={!categories.data} defaultValue="">
             <option value="" disabled>{t('chooseCategory')}</option>
-            {categories.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {categories.data?.map(item => <option key={item.id} value={item.id}>{categoryLabel(item, locale)}</option>)}
           </select><FieldError error={error} name="categoryId" /></>}</Field>
           <Field label={t('priority')}>{id => <><select id={id} name="priority" defaultValue="MEDIUM">
             {priorities.map(value => <option key={value} value={value}>{t(value)}</option>)}
