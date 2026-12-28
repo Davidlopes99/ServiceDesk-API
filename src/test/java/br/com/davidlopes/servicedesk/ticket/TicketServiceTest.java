@@ -68,11 +68,13 @@ class TicketServiceTest {
     @Test
     void openSavesAndFlushesTicketBeforeRecordingCreatedEvent() {
         AccountPrincipal requester = principal(Role.REQUESTER);
+        UUID requesterId = requester.id();
+        String requesterName = requester.displayName();
         UUID categoryId = UUID.randomUUID();
         CategoryResponse category = new CategoryResponse(categoryId, "acesso", "Acesso");
-        AccountSummary summary = new AccountSummary(requester.id(), requester.displayName());
+        AccountSummary summary = new AccountSummary(requesterId, requesterName);
         when(categories.require(categoryId)).thenReturn(category);
-        when(accounts.requireSummary(requester.id())).thenReturn(summary);
+        when(accounts.requireSummary(requesterId)).thenReturn(summary);
 
         TicketResponse response = service.open(requester, new OpenTicketRequest(
                 "Portal access", "Cannot sign in after password change.", TicketPriority.MEDIUM, categoryId));
@@ -88,12 +90,14 @@ class TicketServiceTest {
     @Test
     void assignTranslatesDomainStateConflictWithoutRecordingEvent() {
         AccountPrincipal technician = principal(Role.TECHNICIAN);
+        UUID techId = technician.id();
+        String techName = technician.displayName();
         Ticket ticket = Ticket.open(UUID.randomUUID(), UUID.randomUUID(), "Already assigned",
                 "Ticket already in progress.", TicketPriority.LOW, Instant.now());
-        ticket.assign(technician.id(), Instant.now());
+        ticket.assign(techId, Instant.now());
         when(tickets.findOne(any(Specification.class))).thenReturn(Optional.of(ticket));
-        when(accounts.requireTechnician(technician.id()))
-                .thenReturn(new AccountSummary(technician.id(), technician.displayName()));
+        when(accounts.requireTechnician(techId))
+                .thenReturn(new AccountSummary(techId, techName));
 
         ApiProblems.Failure failure = assertThrows(ApiProblems.Failure.class,
                 () -> service.assign(technician, ticket.id(), new AssignTicketRequest(null)));
@@ -106,10 +110,12 @@ class TicketServiceTest {
     @Test
     void addCommentAppliesOptimisticForceIncrementBeforePersistingCommentAndEvent() {
         AccountPrincipal owner = principal(Role.REQUESTER);
-        Ticket ticket = Ticket.open(owner.id(), UUID.randomUUID(), "VPN timeout",
+        UUID ownerId = owner.id();
+        String ownerName = owner.displayName();
+        Ticket ticket = Ticket.open(ownerId, UUID.randomUUID(), "VPN timeout",
                 "Connection drops after two minutes.", TicketPriority.HIGH, Instant.now());
         when(tickets.findOne(any(Specification.class))).thenReturn(Optional.of(ticket));
-        when(accounts.requireSummary(owner.id())).thenReturn(new AccountSummary(owner.id(), owner.displayName()));
+        when(accounts.requireSummary(ownerId)).thenReturn(new AccountSummary(ownerId, ownerName));
 
         CommentResponse response = service.addComment(owner, ticket.id(), new CreateCommentRequest("Logs attached."));
 
