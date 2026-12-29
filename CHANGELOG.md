@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 — Summary endpoint, workspace read concurrency and UX/a11y polish
+
+- Added `GET /api/v1/tickets/summary` returning role-scoped status counts (`open`, `inProgress`, `resolved`, `closed`, `total`) in a single SQL `GROUP BY status` query via JPA Criteria API, documented and verified in `docs/openapi.json`.
+- Replaced four sequential status requests on the React Overview page with a single call to `GET /api/v1/tickets/summary`, with contextual `aria-label` attributes on each status card link.
+- Upgraded the per-workspace lock in `Workspaces` / `WorkspaceFilter` from `ReentrantLock` to `ReentrantReadWriteLock`, allowing parallel read-only `GET`/`HEAD` requests while keeping exclusive write locks for mutations, `GET /api/v1/auth/csrf`, reset, cleanup and lease recovery, and checking `admit()` atomically against workspace expiration.
+- Added focused Mockito unit tests (`TicketServiceTest`, `WorkspaceFilterConcurrencyTest`) and PostgreSQL 17.12 integration tests (`TicketSummaryIT`, expanded `WorkspaceDemoIT`), plus frontend Vitest and Playwright coverage.
+- Translated seeded category names in English (`Access`, `Equipment`, `Software`) without altering API/database values, fixed the mobile (`<= 767 px`) menu overlap over `.demo-note`, added `aria-busy` feedback on pending ticket detail actions, and added `<meta name="description">` to `frontend/index.html`.
+
 ## 0.1.0 — Initial release
 
 - REST API for ticket creation, assignment, comments, resolution and closure, with a transactional event history and role-scoped searches.

@@ -56,7 +56,8 @@ class WorkspaceFilter extends OncePerRequestFilter {
             return;
         }
 
-        boolean readOnly = "GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod());
+        boolean readOnly = ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                && !path.equals("/api/v1/auth/csrf");
         Lock requestLock = readOnly ? workspace.lock.readLock() : workspace.lock.writeLock();
         try {
             if (!requestLock.tryLock(5, TimeUnit.SECONDS)) {
@@ -75,7 +76,11 @@ class WorkspaceFilter extends OncePerRequestFilter {
                 return;
             }
             try {
-                spaces.admit(workspace, Instant.now());
+                if (!spaces.admit(workspace, Instant.now())) {
+                    invalidate(session);
+                    problems.write(request, response, ApiProblems.Kind.AUTHENTICATION_REQUIRED);
+                    return;
+                }
             } catch (ApiProblems.Failure failure) {
                 limited(response, request);
                 return;

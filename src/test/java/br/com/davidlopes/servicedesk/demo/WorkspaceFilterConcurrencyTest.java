@@ -114,4 +114,65 @@ class WorkspaceFilterConcurrencyTest {
             pool.shutdownNow();
         }
     }
+
+    @Test
+    void csrfGetUsesExclusiveWriteLockToAvoidSessionTokenRace() throws Exception {
+        Workspaces spaces = mock(Workspaces.class);
+        ApiProblems problems = mock(ApiProblems.class);
+        WorkspaceFilter filter = new WorkspaceFilter(spaces, problems);
+        Workspaces.Workspace workspace = new Workspaces.Workspace("sd_ws_0123456789abcdef0123456789abcdef", Instant.now());
+        MockHttpSession session = new MockHttpSession();
+
+        when(spaces.get(any(HttpSession.class))).thenReturn(workspace);
+        when(spaces.expired(eq(workspace), any(Instant.class))).thenReturn(false);
+        when(spaces.requestLeaseReady()).thenReturn(true);
+        when(spaces.admit(eq(workspace), any(Instant.class))).thenReturn(true);
+
+        CountDownLatch csrfEntered = new CountDownLatch(1);
+        workspace.lock.readLock().lock();
+        var pool = Executors.newSingleThreadExecutor();
+        try {
+            Future<Void> csrfCall = pool.submit(() -> {
+                var req = new MockHttpServletRequest("GET", "/api/v1/auth/csrf");
+                req.setServletPath("/api/v1/auth/csrf");
+                req.setSession(session);
+                filter.doFilterInternal(req, new MockHttpServletResponse(), (r, s) -> csrfEntered.countDown());
+                return null;
+            });
+            assertFalse(csrfEntered.await(150, TimeUnit.MILLISECONDS),
+                    "GET /api/v1/auth/csrf must wait on writeLock while a readLock is held");
+            workspace.lock.readLock().unlock();
+            csrfCall.get(3, TimeUnit.SECONDS);
+            assertTrue(csrfEntered.await(2, TimeUnit.SECONDS));
+        } finally {
+            if (workspace.lock.getReadHoldCount() > 0) workspace.lock.readLock().unlock();
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    void rejectsRequestWhenAdmitDetectsExpiration() throws Exception {
+        Workspaces spaces = mock(Workspaces.class);
+        ApiProblems problems = mock(ApiProblems.class);
+        WorkspaceFilter filter = new WorkspaceFilter(spaces, problems);
+        Workspaces.Workspace workspace = new Workspaces.Workspace("sd_ws_0123456789abcdef0123456789abcdef", Instant.now());
+        MockHttpSession session = new MockHttpSession();
+
+        when(spaces.get(any(HttpSession.class))).thenReturn(workspace);
+        when(spaces.expired(eq(workspace), any(Instant.class))).thenReturn(false);
+        when(spaces.requestLeaseReady()).thenReturn(true);
+        when(spaces.admit(eq(workspace), any(Instant.class))).thenReturn(false);
+
+        AtomicBoolean chainCalled = new AtomicBoolean(false);
+        var req = new MockHttpServletRequest("GET", "/api/v1/tickets/summary");
+        req.setServletPath("/api/v1/tickets/summary");
+        req.setSession(session);
+        var res = new MockHttpServletResponse();
+
+        filter.doFilterInternal(req, res, (r, s) -> chainCalled.set(true));
+
+        assertFalse(chainCalled.get(), "Expired workspace detected during admit() must not enter filter chain");
+        assertTrue(session.isInvalid());
+        verify(problems).write(req, res, ApiProblems.Kind.AUTHENTICATION_REQUIRED);
+    }
 }
