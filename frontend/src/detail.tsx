@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Check, History, MessageSquare } from 'lucide-react'
 import { isConflict, isMissing } from './api'
-import { useUi } from './i18n'
+import { categoryLabel, useUi } from './i18n'
 import { api, useAppConfig, useSession } from './session'
 import { ErrorNotice, Field, FieldError, Loading, Pagination, Pill } from './shared'
 import { ticketActions, validUuid, type Event, type Ticket } from './types'
@@ -143,15 +143,15 @@ function TicketScreen({ id }: { id: string }) {
       </div>
       <aside className="detail-side stack">
         <TicketFacts ticket={ticket} />
-        {(actions.assign || actions.resolve || actions.close) && <section className="panel detail-panel stack">
+        {(actions.assign || actions.resolve || actions.close) && <section className="panel detail-panel stack" aria-busy={pending || undefined}>
           <h2>{t('actions')}</h2>
-          {actions.assign && user.role === 'TECHNICIAN' && <button className="button primary" disabled={pending}
+          {actions.assign && user.role === 'TECHNICIAN' && <button className="button primary" disabled={pending} aria-busy={pending || undefined}
             onClick={() => void run(() => api.assign(id))}>{t('assignSelf')}</button>}
           {actions.assign && user.role === 'ADMIN' && <TechnicianPicker pending={pending} error={error}
             onAssign={assigneeId => { void run(() => api.assign(id, assigneeId)) }} />}
-          {actions.resolve && <button className="button primary" disabled={pending}
+          {actions.resolve && <button className="button primary" disabled={pending} aria-busy={pending || undefined}
             onClick={() => void run(() => api.transition(id, 'RESOLVED'))}><Check size={17} />{t('resolve')}</button>}
-          {actions.close && <button ref={closeTrigger} className="button primary" disabled={pending}
+          {actions.close && <button ref={closeTrigger} className="button primary" disabled={pending} aria-busy={pending || undefined}
             onClick={() => closeDialog.current?.showModal()}>{t('close')}</button>}
         </section>}
       </aside>
@@ -165,9 +165,9 @@ function TicketScreen({ id }: { id: string }) {
 }
 
 function TicketFacts({ ticket }: { ticket: Ticket }) {
-  const { t, date } = useUi()
+  const { t, date, locale } = useUi()
   return <section className="panel detail-panel facts"><h2>{t('details')}</h2><dl>
-    <dt>{t('category')}</dt><dd>{ticket.category.name}</dd>
+    <dt>{t('category')}</dt><dd>{categoryLabel(ticket.category, locale)}</dd>
     <dt>{t('requester')}</dt><dd>{ticket.requester.displayName}</dd>
     <dt>{t('assignee')}</dt><dd>{ticket.assignee?.displayName ?? t('unassigned')}</dd>
     <dt>{t('createdAt')}</dt><dd><time dateTime={ticket.createdAt}>{date(ticket.createdAt)}</time></dd>

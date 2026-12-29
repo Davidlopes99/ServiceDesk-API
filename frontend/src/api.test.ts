@@ -83,3 +83,14 @@ it('encodes technician search literally and forwards paging and cancellation', a
   expect(url.searchParams.get('size')).toBe('20')
   expect(options.signal).toBe(controller.signal)
 })
+
+it('requests the aggregated ticket summary endpoint once with cancellation support', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(json({ open: 2, inProgress: 1, resolved: 3, closed: 4, total: 10 }))
+  vi.stubGlobal('fetch', fetch)
+  const controller = new AbortController()
+  const counts = await createApi(vi.fn()).summary(controller.signal)
+  expect(counts).toEqual({ open: 2, inProgress: 1, resolved: 3, closed: 4, total: 10 })
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls[0][0]).toBe('/api/v1/tickets/summary')
+  expect(fetch.mock.calls[0][1].signal).toBe(controller.signal)
+})

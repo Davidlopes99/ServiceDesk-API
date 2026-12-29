@@ -28,7 +28,7 @@ class OpenApiIT extends TicketHttpTest {
             assertEquals(200, document.statusCode());
             var json = client.json(document);
             var paths = json.path("paths");
-            assertEquals(Set.of(TICKETS, TICKETS + "/{ticketId}", TICKETS + "/{ticketId}/assignments",
+            assertEquals(Set.of(TICKETS, TICKETS + "/summary", TICKETS + "/{ticketId}", TICKETS + "/{ticketId}/assignments",
                     TICKETS + "/{ticketId}/transitions", TICKETS + "/{ticketId}/comments", TICKETS + "/{ticketId}/history",
                     CATEGORIES, "/api/v1/administration/technicians", "/api/v1/auth/csrf", "/api/v1/auth/login", "/api/v1/auth/logout",
                     "/api/v1/auth/register", "/api/v1/auth/me", "/actuator/health"), paths.propertyStream()

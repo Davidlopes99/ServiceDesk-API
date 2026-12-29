@@ -7,7 +7,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false }, mutations: { retry: false } },
 })
 type Session = { user: User | null; pending: boolean; expired: boolean; error: unknown; retry: () => void; login: (email: string, password: string) => Promise<void>; logout: () => Promise<void>; demo: (action: 'start' | 'reset' | 'role', role?: Role) => Promise<void> }
-const SessionContext = createContext<Session | null>(null)
+export const SessionContext = createContext<Session | null>(null)
 let expireSession = () => {}
 export const api = createApi(() => expireSession())
 

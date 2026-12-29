@@ -186,16 +186,16 @@ dialog::backdrop { background: #081222a8; }
   .auth-banner { padding: 14px 18px; }
   .auth-motif { display: none; }
   .auth-workspace { align-items: start; }
-  .workspace, .workspace.compact { display: block; }
-  .sidebar { display: none; position: absolute; z-index: 3; top: 61px; inset-inline: 0; box-shadow: var(--shadow); }
+  .workspace, .workspace.compact { display: flex; flex-direction: column; }
+  .topbar { order: 1; padding-inline: 8px; }
+  .sidebar { display: none; order: 2; position: static; padding: 12px 13px; box-shadow: var(--shadow); }
   .sidebar.visible { display: block; }
   .sidebar .brand-home { display: none; }
   .sidebar nav { margin: 0; }
   .compact .sidebar nav a span { display: inline; }
   .mobile-brand { display: inline; }
   .bar-end { min-width: 0; }
-  .topbar { padding-inline: 8px; }
-  .content { padding-top: 22px; }
+  .content { order: 3; padding-top: 22px; }
 }
 @media (max-width: 470px) {
   .mobile-brand { display: none; }

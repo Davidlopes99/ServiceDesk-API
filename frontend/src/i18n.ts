@@ -435,6 +435,13 @@ export const translations = {
 } as const
 export type Message = keyof typeof translations
 export const translate = (locale: Locale, key: Message) => translations[key][locale === 'en' ? 1 : 0]
+const englishCategories: Record<string, string> = {
+  acesso: 'Access',
+  equipamento: 'Equipment',
+  software: 'Software',
+}
+export const categoryLabel = (category: { slug: string; name: string }, locale: Locale) =>
+  locale === 'en' ? (englishCategories[category.slug] ?? category.name) : category.name
 export const UiContext = createContext<{ locale: Locale; theme: 'light' | 'dark'; toggleTheme: () => void; toggleLocale: () => void }>({
   locale: 'pt-BR', theme: 'light', toggleTheme: () => {}, toggleLocale: () => {},
 })

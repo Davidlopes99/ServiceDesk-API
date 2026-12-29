@@ -153,6 +153,8 @@ try:
             visitors.extend(added)
             snapshots = {id(visitor): len(visitor.timings) for visitor in visitors}
             parallel(lambda visitor: visitor.request("GET", "/tickets?size=5"), visitors)
+            summary_snap = {id(visitor): len(visitor.timings) for visitor in visitors}
+            parallel(lambda visitor: visitor.request("GET", "/tickets/summary"), visitors)
             if len(visitors) > 1:
                 visitors[0].request("GET", "/tickets/" + tickets[-1], status=404)
             sample()
@@ -161,6 +163,7 @@ try:
                      "start": stats([entry["ms"] for entry in new_timings if entry["path"] == "/demo/start"]),
                      "workflow": stats([entry["ms"] for entry in new_timings if entry["path"] != "/demo/start"]),
                      "concurrent_list": stats([visitor.timings[snapshots[id(visitor)]]["ms"] for visitor in visitors]),
+                     "concurrent_summary": stats([visitor.timings[summary_snap[id(visitor)]]["ms"] for visitor in visitors]),
                      "max_memory_bytes": max(row["memory_bytes"] for row in samples[max(0, first_sample - 1):]),
                      "max_database_bytes": max(row["database_bytes"] for row in samples[max(0, first_sample - 1):]),
                      "max_connections": max(row["connections"] for row in samples[max(0, first_sample - 1):])}

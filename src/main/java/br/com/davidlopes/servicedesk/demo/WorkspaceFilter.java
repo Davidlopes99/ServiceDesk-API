@@ -3,6 +3,7 @@ package br.com.davidlopes.servicedesk.demo;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.Lock;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -55,8 +56,11 @@ class WorkspaceFilter extends OncePerRequestFilter {
             return;
         }
 
+        boolean readOnly = ("GET".equals(request.getMethod()) || "HEAD".equals(request.getMethod()))
+                && !path.equals("/api/v1/auth/csrf");
+        Lock requestLock = readOnly ? workspace.lock.readLock() : workspace.lock.writeLock();
         try {
-            if (!workspace.lock.tryLock(5, TimeUnit.SECONDS)) {
+            if (!requestLock.tryLock(5, TimeUnit.SECONDS)) {
                 limited(response, request);
                 return;
             }
@@ -72,7 +76,11 @@ class WorkspaceFilter extends OncePerRequestFilter {
                 return;
             }
             try {
-                spaces.admit(workspace, Instant.now());
+                if (!spaces.admit(workspace, Instant.now())) {
+                    invalidate(session);
+                    problems.write(request, response, ApiProblems.Kind.AUTHENTICATION_REQUIRED);
+                    return;
+                }
             } catch (ApiProblems.Failure failure) {
                 limited(response, request);
                 return;
@@ -85,7 +93,7 @@ class WorkspaceFilter extends OncePerRequestFilter {
                 throw new ServletException(failure);
             }
         } finally {
-            workspace.lock.unlock();
+            requestLock.unlock();
         }
     }
 
